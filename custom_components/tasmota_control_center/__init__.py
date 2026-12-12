@@ -18,10 +18,17 @@ _LOGGER = logging.getLogger(__name__)
 DOMAIN='tasmota_control_center'
 class Inventory:
     def __init__(self,hass,entry):
-        self.hass=hass; self.entry=entry; self.store=Store(hass,1,DOMAIN); self.devices={}; self.lock=asyncio.Lock(); self.scanning=False; self.monitor=Monitor(self); self.backups=BackupManager(self); self.ota=OTA(self); self.diagnostics=Diagnostics(self); self.discovery_store=Store(hass,1,DOMAIN+".discovery"); self.discovery={"full_minutes":60,"known_minutes":2}; self.last_full=0; self.last_known=0; self.pending={}; self.last_report={}
+        self.hass=hass; self.entry=entry; self.store=Store(hass,1,DOMAIN); self.devices={}; self.lock=asyncio.Lock(); self.scanning=False; self.monitor=Monitor(self); self.backups=BackupManager(self); self.ota=OTA(self); self.diagnostics=Diagnostics(self); self.discovery_store=Store(hass,1,DOMAIN+".discovery"); self.discovery={"full_minutes":60,"known_minutes":2}; self.last_full=0; self.last_known=0; self.pending={}; self.last_report={}; self.mqtt_retry_at=0; self.closing=False
     async def tick_discovery(self,*_):
+        if self.closing: return
         now=time.time()
-        if self.lock.locked(): return
+        if not self.monitor.active and now>=self.mqtt_retry_at:
+            self.mqtt_retry_at=now+120
+            try:
+                await self.monitor.start()
+            except Exception:
+                _LOGGER.debug("MQTT unavailable; retry scheduled", exc_info=True)
+        if self.closing or self.lock.locked(): return
         if now-self.last_full>=self.discovery['full_minutes']*60:
             await self.scan()
         elif self.pending or now-self.last_known>=self.discovery['known_minutes']*60:
@@ -34,7 +41,7 @@ class Inventory:
         if self.devices.get(mac,{}).get('ip')!=str(addr) and len(self.pending)<1024:
             self.pending[mac]=str(addr)
     async def scan(self,*_,full=True):
-        if self.lock.locked(): return
+        if self.closing or self.lock.locked(): return
         async with self.lock:
             self.scanning=True
             started=time.time(); pending=dict(self.pending); self.pending.clear()
@@ -52,7 +59,8 @@ class Inventory:
                     try:
                         async with session.get(f'http://{ip}/cm',params={'cmnd':cmd},timeout=3,allow_redirects=False) as r:
                             if r.status!=200:return {}
-                            return await r.json(content_type=None)
+                            data=await r.json(content_type=None)
+                            return data if isinstance(data,dict) else {}
                     except Exception:return {}
                 async def probe(ip):
                     async with sem:
@@ -72,18 +80,21 @@ class Inventory:
                         model=re.sub(r'^Shelly1$', 'Shelly 1',str(model),flags=re.I)
                         brand=next((b for b in ('Shelly','Sonoff','Athom','Gosund','Moes','Tuya') if model.lower().startswith(b.lower())), 'Unknown')
                         return mac,dict(system_info=info,wifi_raw=w,ip=str(ip),mac=mac,name=s.get('DeviceName') or str(ip),model=model,brand=brand,hardware=f.get('Hardware'),firmware=f.get('Version'),topic=s.get('Topic'),area=str(s.get('Topic','')).split('/')[0],rssi=w.get('RSSI'),dbm=w.get('Signal'),flash=m.get('FlashSize'),heap=m.get('Heap'),gpio={k:v for k,v in gpio.items() if re.fullmatch(r"GPIO\d+",k,re.I)},template=tpl,module=mid,discovery_http=True,hostname=n.get("Hostname"),ota=ota.get('OtaUrl'),full_topic=full_topic.get('FullTopic'),tele_period=period.get('TelePeriod'),sensors=list(d.get('StatusSNS',{})),online=True,last_seen=time.time(),uptime=d.get('StatusSTS',{}).get('Uptime'),misses=0)
-                results=await asyncio.gather(*(probe(ip) for ip in sorted(targets)),return_exceptions=True)
+                ordered=sorted(targets)
+                results=await asyncio.gather(*(probe(ip) for ip in ordered),return_exceptions=True)
+                failed_ips=set()
                 found={}
-                for result in results:
+                for ip,result in zip(ordered,results):
                     if isinstance(result,Exception):
-                        _LOGGER.error('Tasmota discovery probe failed: %s',type(result).__name__)
+                        failed_ips.add(ip)
+                        _LOGGER.warning('Tasmota discovery probe failed: %s',type(result).__name__)
                     if isinstance(result,tuple):
                         mac,data=result
                         # A discovery candidate must answer with its own MAC; other valid HTTP discoveries are independent.
                         found[mac]=data
                 for mac,d in self.devices.items():
                     if mac not in found and (full or known.get(mac) in targets):
-                        if any(isinstance(result,Exception) for result in results): continue
+                        if known.get(mac) in failed_ips: continue
                         d['misses']=d.get('misses',0)+1
                         if d['misses']>=2:d['online']=False
                 for mac,data in found.items():
@@ -94,8 +105,12 @@ class Inventory:
                     update_wifi(d,wifi,time.time())
                 self.last_known=time.time()
                 if full:self.last_full=self.last_known
-                self.last_report=dict(kind='full' if full else 'known',targets=len(targets),found=len(found),duration=round(time.time()-started,1),time=self.last_known)
+                self.last_report=dict(kind='full' if full else 'known',targets=len(targets),found=len(found),duration=round(time.time()-started,1),time=self.last_known,probe_errors=len(failed_ips))
                 await self.store.async_save({mac:{k:v for k,v in d.items() if k != "mqtt_sensor_payload"} for mac,d in self.devices.items()})
+            except (Exception, asyncio.CancelledError):
+                # Preserve candidates received before an interrupted scan. Newer MQTT announcements win.
+                self.pending={**pending,**self.pending}
+                raise
             finally:self.scanning=False
 def _official_tasmota_device(hass, mac):
     """Return the official Tasmota config entry and HA device for a MAC."""
@@ -135,7 +150,9 @@ async def inventory(hass,connection,msg):
 async def scan(hass,connection,msg):
     if not connection.user.is_admin:return connection.send_error(msg['id'],'unauthorized','Admin required')
     obj=hass.data.get(DOMAIN)
-    if obj:obj.entry.async_create_background_task(hass, obj.scan(), "tcc_manual_discovery")
+    if not obj or obj.closing: return connection.send_error(msg['id'],'unavailable','Integration unavailable')
+    if obj.scanning or obj.lock.locked(): return connection.send_error(msg['id'],'scan_busy','Scansione già in corso')
+    obj.entry.async_create_background_task(hass, obj.scan(), "tcc_manual_discovery")
     connection.send_result(msg['id'])
 async def async_setup_entry(hass,entry):
     obj=Inventory(hass,entry); obj.devices=await obj.store.async_load() or {}; obj.discovery.update(await obj.discovery_store.async_load() or {}); await obj.backups.load(); await obj.ota.load(); await obj.diagnostics.load();
@@ -143,9 +160,9 @@ async def async_setup_entry(hass,entry):
         d.pop("mqtt_sensor_payload", None); d.pop("mqtt_count", None); d.pop("mqtt_seen", None); d.pop("mqtt_online", None); d.pop("mqtt_retained_count", None); d.pop("mqtt_last_topic", None); d.pop("mqtt_last_interval", None); d.pop("mqtt_sensor_seen", None); d.pop("mqtt_sensor_interval", None); d.pop("mqtt_first_seen", None)
     hass.data[DOMAIN]=obj
     if not hass.data.get(DOMAIN+'_registered'):
-        await hass.http.async_register_static_paths([StaticPathConfig('/tcc-assets-v0123/panel.js',str(Path(__file__).parent/'frontend'/'panel.js'),False), StaticPathConfig('/tcc-assets-v0123/cc-ui.js',str(Path(__file__).parent/'frontend'/'cc-ui.js'),False), StaticPathConfig('/tcc-assets-v0123/cc-lit-runtime.js',str(Path(__file__).parent/'frontend'/'cc-lit-runtime.js'),False), StaticPathConfig('/tcc-assets-v0123/cc-lit-advanced.js',str(Path(__file__).parent/'frontend'/'cc-lit-advanced.js'),False)])
+        await hass.http.async_register_static_paths([StaticPathConfig('/tcc-assets-v0124/panel.js',str(Path(__file__).parent/'frontend'/'panel.js'),False), StaticPathConfig('/tcc-assets-v0124/cc-ui.js',str(Path(__file__).parent/'frontend'/'cc-ui.js'),False), StaticPathConfig('/tcc-assets-v0124/cc-lit-runtime.js',str(Path(__file__).parent/'frontend'/'cc-lit-runtime.js'),False), StaticPathConfig('/tcc-assets-v0124/cc-lit-advanced.js',str(Path(__file__).parent/'frontend'/'cc-lit-advanced.js'),False)])
         websocket_api.async_register_command(hass,discovery_settings); websocket_api.async_register_command(hass,diagnostics); websocket_api.async_register_command(hass,inventory); websocket_api.async_register_command(hass,scan); websocket_api.async_register_command(hass,backup); websocket_api.async_register_command(hass,ota); hass.data[DOMAIN+'_registered']=True
-    await panel_custom.async_register_panel(hass, frontend_url_path=DOMAIN, webcomponent_name='tcc-panel-v0123', sidebar_title='Tasmota Control Center', sidebar_icon='mdi:chip', module_url='/tcc-assets-v0123/panel.js', require_admin=True)
+    await panel_custom.async_register_panel(hass, frontend_url_path=DOMAIN, webcomponent_name='tcc-panel-v0124', sidebar_title='Tasmota Control Center', sidebar_icon='mdi:chip', module_url='/tcc-assets-v0124/panel.js', require_admin=True)
     entry.async_on_unload(async_track_time_interval(hass,obj.tick_discovery,timedelta(seconds=30)))
     entry.async_on_unload(async_track_time_interval(hass,obj.diagnostics.sample,timedelta(minutes=5)))
     entry.async_on_unload(async_track_time_interval(hass,obj.backups.tick,timedelta(minutes=1)))
@@ -159,6 +176,15 @@ async def async_setup_entry(hass,entry):
         await obj.ota.tick()
     entry.async_create_background_task(hass, initial(), "tcc_initial_discovery"); return True
 async def async_unload_entry(hass,entry):
+    obj=hass.data.get(DOMAIN)
+    if obj:
+        if obj.backups.busy or obj.ota.busy:
+            _LOGGER.warning('Unload blocked while backup or firmware operation is active')
+            return False
+        obj.closing=True
+        obj.monitor.stop()
+        async with obj.lock:
+            pass
     frontend.async_remove_panel(hass,DOMAIN); hass.data.pop(DOMAIN,None); return True
 
 @websocket_api.websocket_command({"type": DOMAIN+"/backup", vol.Required("action"):vol.In(["list","run","settings","export","cancel","verify","restore_check","restore","compare","protect","threshold"]), vol.Optional("ids",default=[]):[str], vol.Optional("confirm",default=False):bool, vol.Optional("schedule",default=0):vol.All(int,vol.Range(min=0,max=720)), vol.Optional("protected",default=True):bool, vol.Optional("threshold",default=-75):vol.All(int,vol.Range(min=-85,max=-50)), vol.Optional("retention",default=5):vol.All(int,vol.Range(min=1,max=20))})
@@ -166,7 +192,7 @@ async def async_unload_entry(hass,entry):
 async def backup(hass,connection,msg):
     if not connection.user.is_admin: return connection.send_error(msg['id'],'unauthorized','Admin required')
     obj=hass.data.get(DOMAIN)
-    if not obj: return connection.send_error(msg['id'],'unavailable','Integration unavailable')
+    if not obj or obj.closing: return connection.send_error(msg['id'],'unavailable','Integration unavailable')
     b=obj.backups
     try:
         action=msg['action']
@@ -215,7 +241,9 @@ async def backup(hass,connection,msg):
 @websocket_api.async_response
 async def ota(hass,connection,msg):
     if not connection.user.is_admin: return connection.send_error(msg['id'],'unauthorized','Admin required')
-    o=hass.data[DOMAIN].ota
+    obj=hass.data.get(DOMAIN)
+    if not obj or obj.closing: return connection.send_error(msg['id'],'unavailable','Integration unavailable')
+    o=obj.ota
     try:
         if msg['action']=='preview':
             if not msg['ids'] or len(msg['ids'])>100: raise ValueError('Select 1–100 devices')
@@ -238,7 +266,9 @@ async def diagnostics(hass,connection,msg):
 @websocket_api.async_response
 async def discovery_settings(hass,connection,msg):
     if not connection.user.is_admin: return connection.send_error(msg['id'],'unauthorized','Admin required')
-    obj=hass.data[DOMAIN]
-    obj.discovery={'full_minutes':msg['full_minutes'],'known_minutes':msg['known_minutes']}
-    await obj.discovery_store.async_save(obj.discovery)
+    obj=hass.data.get(DOMAIN)
+    if not obj or obj.closing: return connection.send_error(msg['id'],'unavailable','Integration unavailable')
+    settings={'full_minutes':msg['full_minutes'],'known_minutes':msg['known_minutes']}
+    await obj.discovery_store.async_save(settings)
+    obj.discovery=settings
     connection.send_result(msg['id'],obj.discovery)

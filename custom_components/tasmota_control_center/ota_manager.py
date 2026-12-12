@@ -11,22 +11,24 @@ class OTA:
         for row in self.rows:
             if row.get('restore_pending'):
                 row.update(state='error',error='URL originale da verificare manualmente: '+row['restore_pending'])
-            elif not row.get('checked') or row.get('state') in ('queued','checking','updating','backup'): row['state']='unverified'
+            elif row.get('state')=='updating':
+                row.update(state='error',manual_review=True,error='Aggiornamento interrotto: verifica manuale necessaria')
+            elif not row.get('checked') or row.get('state') in ('queued','checking','backup'): row['state']='unverified'
         self.last_check=d.get("last_check",0)
     async def tick(self,*_):
-        if not self.busy and not self.inv.backups.busy and self.inv.devices and time.time()-self.last_check>=86400:
-            pending={r['mac'] for r in self.rows if r.get('restore_pending')}
+        if not getattr(self.inv,"closing",False) and not self.busy and not self.inv.backups.busy and self.inv.devices and time.time()-self.last_check>=86400:
+            pending={r['mac'] for r in self.rows if r.get('restore_pending') or r.get('manual_review')}
             ids=[i for i in self.inv.devices if i not in pending]
             if ids: self.start(ids)
     def start(self,ids,source="native",custom_url=""):
-        if self.busy or self.inv.backups.busy: raise ValueError("Operazione già in corso")
+        if getattr(self.inv,"closing",False) or self.busy or self.inv.backups.busy: raise ValueError("Operazione già in corso")
         if any(r.get("restore_pending") and r["mac"] in ids for r in self.rows): raise ValueError("Ripristino URL originale in sospeso: controllo manuale richiesto")
         if any(i not in self.inv.devices for i in ids): raise ValueError("Dispositivo sconosciuto")
         self.busy=True
         rows={r['mac']:r for r in self.rows}
         for mac in ids: rows[mac]=dict(mac=mac,state='queued',source=source)
         self.rows=list(rows.values())
-        self.inv.hass.async_create_task(self.preview(ids,source,custom_url))
+        self.inv.entry.async_create_background_task(self.inv.hass,self.preview(ids,source,custom_url),'tcc_ota_preview')
     async def query(self, ip, cmd):
         async with async_get_clientsession(self.inv.hass).get(f'http://{ip}/cm',params={'cmnd':cmd},timeout=8,allow_redirects=False) as r:
             if r.status!=200: raise ValueError(f'HTTP {r.status}')
@@ -91,18 +93,20 @@ class OTA:
                 except Exception as e: r.update(state='blocked',error=str(e)[:200])
             self.last_check=time.time()
         finally:
-            self.busy=False
-            await self.store.async_save(dict(rows=self.rows,last_check=self.last_check))
+            try:
+                await self.store.async_save(dict(rows=self.rows,last_check=self.last_check))
+            finally:
+                self.busy=False
     def summary(self): return dict(busy=self.busy,rows=self.rows)
     def execute(self, ids, parallel):
-        if self.busy or self.inv.backups.busy: raise ValueError('Operazione già in corso')
+        if getattr(self.inv,"closing",False) or self.busy or self.inv.backups.busy: raise ValueError('Operazione già in corso')
         if parallel!=1: raise ValueError('Solo aggiornamento sequenziale')
         if not ids or len(ids)>100 or len(set(ids))!=len(ids): raise ValueError('Selezione non valida')
         rows={r['mac']:r for r in self.rows}
         if any(i not in rows or rows[i].get('restore_pending') or rows[i]['state']!='ready' or time.time()-rows[i].get('checked',0)>900 or i in self.inv.backups.critical for i in ids):
             raise ValueError('Verifica firmware recente e compatibile richiesta per tutti i selezionati')
         self.busy=True
-        self.inv.hass.async_create_task(self.run(ids,parallel))
+        self.inv.entry.async_create_background_task(self.inv.hass,self.run(ids,parallel),'tcc_ota_update')
 
     async def run(self, ids, parallel):
         b=self.inv.backups
@@ -132,6 +136,7 @@ class OTA:
                             response=await self.query(plan['ip'],'OtaUrl '+plan['url'])
                             if response.get('OtaUrl')!=plan['url']: raise ValueError('URL alternativo non confermato')
                         row['state']='updating'; b.audit(mac,'ota','sent'); await b.save()
+                        await self.store.async_save(dict(rows=self.rows,last_check=self.last_check))
                         await self.query(plan['ip'],'Upgrade 1')
                     await asyncio.sleep(30)
                     for _ in range(60):
@@ -168,5 +173,7 @@ class OTA:
             for mac in ids:
                 if rows[mac]["state"] not in ("current","error","cancelled"): rows[mac].update(state="error",error=str(exc)[:200])
         finally:
-            self.busy=False
-            await self.store.async_save(dict(rows=self.rows,last_check=self.last_check))
+            try:
+                await self.store.async_save(dict(rows=self.rows,last_check=self.last_check))
+            finally:
+                self.busy=False

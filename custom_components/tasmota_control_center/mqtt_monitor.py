@@ -32,10 +32,13 @@ class Monitor:
         self.subscriptions = []
         self._start_lock = asyncio.Lock()
         self._unsubs = []
+        self._unload_registered = False
+        self._generation = 0
     async def start(self):
         async with self._start_lock:
-            if self.active:
+            if self.active or getattr(self.inventory,"closing",False):
                 return
+            generation = self._generation
             pending = []
             topics = ('tasmota/discovery/+/config', 'tele/#', 'stat/#')
             try:
@@ -45,12 +48,19 @@ class Monitor:
                 for unsub in reversed(pending):
                     unsub()
                 raise
+            if generation != self._generation or getattr(self.inventory,"closing",False):
+                for unsub in reversed(pending):
+                    unsub()
+                return
             self._unsubs = pending
             self.subscriptions = list(topics)
             self.active = True
-            self.inventory.entry.async_on_unload(self.stop)
+            if not self._unload_registered:
+                self.inventory.entry.async_on_unload(self.stop)
+                self._unload_registered = True
 
     def stop(self):
+        self._generation += 1
         self.active = False
         for unsub in reversed(self._unsubs):
             unsub()
@@ -58,6 +68,7 @@ class Monitor:
         self.subscriptions.clear()
     def receive(self, msg):
         inv = self.inventory
+        if getattr(inv,"closing",False): return
         try:
             payload = json.loads(msg.payload)
         except (ValueError, TypeError):
@@ -75,9 +86,10 @@ class Monitor:
             d.setdefault('first_seen',now)
             d['mqtt_discovery_seen']=now
             for k, field in [('dn','name'),('t','topic'),('sw','firmware'),('md','model'),('hn','hostname')]:
-                if payload.get(k) and not d.get(field): d[field] = payload[k]
+                value=payload.get(k)
+                if isinstance(value,str) and value and not d.get(field): d[field] = value[:512]
             d['discovery_mqtt'] = True
-            d['full_topic'] = d.get('full_topic') or payload.get('ft')
+            if isinstance(payload.get('ft'),str): d['full_topic'] = d.get('full_topic') or payload['ft'][:512]
             d['area'] = d.get('area') or str(d.get('topic','')).split('/')[0]
         else:
             matches = [d for d in inv.devices.values() if d.get('topic') and any(msg.topic.startswith(p+'/'+d['topic']+'/') for p in ('tele','stat'))]

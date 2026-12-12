@@ -2,7 +2,7 @@
 
 ![Tasmota Control Center](https://raw.githubusercontent.com/GiorgioRoma/tasmota-control-center/v0.10.19/custom_components/tasmota_control_center/brand/icon.png)
 
-Custom integration for Home Assistant — Shared UI 3.2.0 RC. Version 0.10.23.
+Custom integration for Home Assistant — Shared UI 3.2.0 RC. Version 0.10.24.
 
 ## Install with HACS
 1. Open HACS → Custom repositories.
@@ -22,6 +22,9 @@ Tasmota setup detects eligible IPv4 networks, supports guided manual entry and r
 
 ## Interactive charts
 Shared history charts show sample counts, min/mean/max, sample inspection and gaps. Zigbee adds period filters and an interactive mesh with zoom, pan, node selection and link-quality filters.
+
+## Reliability
+Improved background scanning, persistence and recovery from transient failures. No changes to the UI 3.2 layout. Device firmware and restore operations still require explicit confirmation and real-device validation.
 
 ## Status
 Release candidate. Native HA widgets are used when available, with fallback controls. Real HA frontend compatibility still needs validation.

@@ -43,6 +43,12 @@ class BackupManager:
         self.critical = data.get('critical', [])
         self.threshold = data.get('threshold', -75)
         self.activity = data.get('activity', [])
+        # Never resume a potentially destructive restore after a restart.
+        latest = {}
+        for event in self.activity:
+            if event.get('action')=='restore': latest[event.get('mac')]=event.get('state')
+        for mac,state in latest.items():
+            if state=='sending': self.audit(mac,'restore','failed_or_unknown')
 
     async def save(self):
         await self.store.async_save(dict(records=self.records, schedule=self.schedule, last_run=self.last_run, retention=self.retention, report=self.report, critical=self.critical, threshold=self.threshold, activity=self.activity[-500:]))
@@ -91,12 +97,12 @@ class BackupManager:
             return await self.inv.hass.async_add_executor_job(compare_configs, *raw)
 
     async def restore(self, ids):
-        if self.busy or self.inv.ota.busy: raise ValueError('Operazione già in corso')
+        if getattr(self.inv,'closing',False) or self.busy or self.inv.ota.busy: raise ValueError('Operazione già in corso')
         await self.restore_check(ids)
         async with self.lock:
-            if self.busy or self.inv.ota.busy: raise ValueError('Operazione già in corso')
-            self.busy=True
-            r=self.verify(ids)[0]; mac=r['mac']; self.jobs={mac:'restore'}
+            if getattr(self.inv,'closing',False) or self.busy or self.inv.ota.busy: raise ValueError('Operazione già in corso')
+            r=self.verify(ids)[0]; mac=r['mac']
+            self.busy=True; self.jobs={mac:'restore'}
             try:
                 if mac in self.critical: raise ValueError('Dispositivo protetto')
                 pre=await self.capture(mac)
@@ -131,7 +137,7 @@ class BackupManager:
                     except Exception:
                         await asyncio.sleep(5)
                 raise ValueError('Ripristino inviato, verifica non riuscita: controllare il dispositivo. Nessun nuovo tentativo automatico.')
-            except Exception:
+            except (Exception, asyncio.CancelledError):
                 self.audit(mac,'restore','failed_or_unknown'); await self.save(); raise
             finally:
                 self.busy=False; self.jobs={}
@@ -162,10 +168,10 @@ class BackupManager:
         return dict(id=uuid.uuid4().hex, mac=mac, name=d.get('name',mac), model=d.get('model'), firmware=status['StatusFWR']['Version'], hardware=status['StatusFWR']['Hardware'], created=time.time(), size=len(data), sha256=hashlib.sha256(data).hexdigest(), data=base64.b64encode(data).decode())
 
     def start(self, macs):
-        if self.busy or self.inv.ota.busy: raise ValueError("Operazione già in corso")
+        if getattr(self.inv,'closing',False) or self.busy or self.inv.ota.busy: raise ValueError("Operazione già in corso")
         self.busy=True
         self.jobs={mac: "queued" for mac in dict.fromkeys(macs)}
-        self.inv.hass.async_create_task(self.run(list(self.jobs)))
+        self.inv.entry.async_create_background_task(self.inv.hass,self.run(list(self.jobs)), 'tcc_backup')
 
     async def run(self, macs):
         try:
@@ -195,10 +201,18 @@ class BackupManager:
                     await self.save()
                 self.last_run=time.time()
                 await self.save()
-        finally: self.busy=False
+        finally:
+            for mac,state in list(self.jobs.items()):
+                if state in ('queued','running'):
+                    self.jobs[mac]='failed' if state=='running' else 'cancelled'
+                    self.audit(mac,'backup',self.jobs[mac])
+            try:
+                await self.save()
+            finally:
+                self.busy=False
 
     async def tick(self,*_):
-        if self.schedule and not self.busy and not self.inv.ota.busy and time.time()-self.last_run>=self.schedule*3600:
+        if not getattr(self.inv,"closing",False) and self.schedule and not self.busy and not self.inv.ota.busy and time.time()-self.last_run>=self.schedule*3600:
             self.start(list(self.inv.devices))
 
     def export(self, ids):
