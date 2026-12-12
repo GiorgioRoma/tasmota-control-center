@@ -1,6 +1,6 @@
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
-export const UI_VERSION = '4.1.0-dev.3';
+export const UI_VERSION = '4.1.0-dev.4';
 export const uiCss = `
 
 :host{--cc-accent:var(--primary-color,#03a9f4);--cc-bg:var(--primary-background-color,#111);--cc-card:var(--card-background-color,#222);--cc-border:var(--divider-color,#444);--cc-text:var(--primary-text-color,#eee);--cc-muted:var(--secondary-text-color,#aaa);--cc-success:var(--success-color,#43a047);--cc-error:var(--error-color,#db4437);--cc-warning:var(--warning-color,#ffa600);--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:12px;--cc-padding:16px;display:block;min-width:0;color:var(--cc-text);background:var(--cc-bg);font-family:inherit;font-size:14px;line-height:1.45}
@@ -310,4 +310,44 @@ export const inventory41Css = `
 .cc-bulk-toolbar__actions>*{min-width:0}
 .cc-bulk-protection__menu{min-width:0;width:min(220px,75vw)}
 }
+`;
+
+export function areaDisplay(hass,value){
+ if(value==null||value==='')return '—';
+ const raw=String(value),areas=hass?.areas;
+ if(!areas)return raw;
+ const entries=Array.isArray(areas)?areas:Object.entries(areas).map(([id,a])=>({...a,area_id:a?.area_id||id}));
+ const exact=entries.find(a=>a?.area_id===raw||a?.name===raw);
+ if(exact?.name)return exact.name;
+ const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const key=norm(raw);if(!key)return raw;
+ const matches=entries.filter(a=>a?.name&&(norm(a.name)===key||norm(a.area_id)===key));
+ return matches.length===1?matches[0].name:raw;
+}
+export function technicalLabel(value,language='it'){
+ if(value==null||value==='')return '—';
+ if(!String(language).startsWith('it'))return String(value);
+ const labels={mains:'Rete elettrica',battery:'Batteria',unknown:'Sconosciuto',sibling:'Pari livello',parent:'Genitore',child:'Figlio',none:'Nessuna relazione',previous_child:'Ex figlio',previouschild:'Ex figlio'};
+ return labels[String(value).toLowerCase().trim()]??String(value);
+}
+export function durationDisplay(value){
+ if(value==null||value==='')return '—';
+ const raw=String(value);const m=raw.match(/^(\d+)T(\d{2}):(\d{2}):(\d{2})$/);
+ if(!m)return raw;
+ const [,d,h,min,s]=m.map(Number);
+ if(h>23||min>59||s>59)return raw;
+ return [d?d+' g':'',h?h+' h':'',min?min+' min':'',s||(!d&&!h&&!min)?s+' s':''].filter(Boolean).join(' ');
+}
+
+export const polish41Css = `
+@media(max-width:600px){
+.z-alerts .cc-card{padding:10px!important;display:grid;grid-template-columns:30px minmax(0,1fr);gap:3px 8px;align-items:start}
+.z-alert-icon{grid-row:1/5;align-self:start;margin-top:3px;color:var(--error-color)}
+.z-alerts .cc-card>button,.z-alerts .cc-card>ha-button{justify-self:start;min-height:44px;text-align:left;padding:0}
+.z-alerts .cc-card>p,.z-alerts .cc-card>small,.z-alerts .cc-card>span{grid-column:2;margin:0!important;font-size:12px;overflow-wrap:anywhere}
+.z-alerts .cc-card>p.warn{color:var(--secondary-text-color)}
+.z-alerts .cc-card>small{color:var(--secondary-text-color)}
+.z-head h2{flex:1;min-width:0}
+}
+.z-alert-icon{display:inline-flex}
 `;
