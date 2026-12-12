@@ -29,3 +29,9 @@ class Diagnostics:
         points = [p for p in self.history.get(mac, []) if p[0] >= time.time()-hours*3600]
         vals = [p[1] for p in points]
         return {'points': points, 'min': min(vals) if vals else None, 'max': max(vals) if vals else None, 'mean': round(sum(vals)/len(vals),1) if vals else None}
+
+async def async_get_config_entry_diagnostics(hass, entry):
+    obj = hass.data.get("tasmota_control_center")
+    if obj is None:
+        return {"available": False}
+    return {"available": True, "devices": len(obj.devices), "online": sum(bool(d.get("online")) for d in obj.devices.values()), "scanning": obj.scanning, "mqtt_active": obj.monitor.active, "backup_busy": obj.backups.busy, "firmware_busy": obj.ota.busy, "backup_count": len(obj.backups.records)}

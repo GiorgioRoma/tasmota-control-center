@@ -5,6 +5,7 @@ on:
     paths:
       - 'custom_components/tasmota_control_center/manifest.json'
       - '.github/workflows/publish-prerelease.yml'
+      - 'tests/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,10 +40,14 @@ jobs:
           assert f'panel-{suffix}' in panel and f'panel-{suffix}' in init
           assert f'assets-{suffix}' in init
           PYCODE
+      - name: Run regression tests
+        run: python -m unittest discover -s tests -v
+      - name: Test native UI adapter
+        run: node tests/test_native_ui.mjs
+      - uses: home-assistant/actions/hassfest@master
       - uses: hacs/action@main
         with:
           category: integration
-          ignore: brands
   publish:
     needs: validate
     runs-on: ubuntu-latest

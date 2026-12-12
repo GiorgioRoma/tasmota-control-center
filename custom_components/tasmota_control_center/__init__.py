@@ -160,9 +160,9 @@ async def async_setup_entry(hass,entry):
         d.pop("mqtt_sensor_payload", None); d.pop("mqtt_count", None); d.pop("mqtt_seen", None); d.pop("mqtt_online", None); d.pop("mqtt_retained_count", None); d.pop("mqtt_last_topic", None); d.pop("mqtt_last_interval", None); d.pop("mqtt_sensor_seen", None); d.pop("mqtt_sensor_interval", None); d.pop("mqtt_first_seen", None)
     hass.data[DOMAIN]=obj
     if not hass.data.get(DOMAIN+'_registered'):
-        await hass.http.async_register_static_paths([StaticPathConfig('/tcc-assets-v0125/panel.js',str(Path(__file__).parent/'frontend'/'panel.js'),False), StaticPathConfig('/tcc-assets-v0125/cc-ui.js',str(Path(__file__).parent/'frontend'/'cc-ui.js'),False), StaticPathConfig('/tcc-assets-v0125/cc-lit-runtime.js',str(Path(__file__).parent/'frontend'/'cc-lit-runtime.js'),False), StaticPathConfig('/tcc-assets-v0125/cc-lit-advanced.js',str(Path(__file__).parent/'frontend'/'cc-lit-advanced.js'),False)])
+        await hass.http.async_register_static_paths([StaticPathConfig('/tcc-assets-v01100/panel.js',str(Path(__file__).parent/'frontend'/'panel.js'),False), StaticPathConfig('/tcc-assets-v01100/cc-ui.js',str(Path(__file__).parent/'frontend'/'cc-ui.js'),False), StaticPathConfig('/tcc-assets-v01100/cc-lit-runtime.js',str(Path(__file__).parent/'frontend'/'cc-lit-runtime.js'),False), StaticPathConfig('/tcc-assets-v01100/cc-lit-advanced.js',str(Path(__file__).parent/'frontend'/'cc-lit-advanced.js'),False)])
         websocket_api.async_register_command(hass,discovery_settings); websocket_api.async_register_command(hass,diagnostics); websocket_api.async_register_command(hass,inventory); websocket_api.async_register_command(hass,scan); websocket_api.async_register_command(hass,backup); websocket_api.async_register_command(hass,ota); hass.data[DOMAIN+'_registered']=True
-    await panel_custom.async_register_panel(hass, frontend_url_path=DOMAIN, webcomponent_name='tcc-panel-v0125', sidebar_title='Tasmota Control Center', sidebar_icon='mdi:chip', module_url='/tcc-assets-v0125/panel.js', require_admin=True)
+    await panel_custom.async_register_panel(hass, frontend_url_path=DOMAIN, webcomponent_name='tcc-panel-v01100', sidebar_title='Tasmota Control Center', sidebar_icon='mdi:chip', module_url='/tcc-assets-v01100/panel.js', require_admin=True)
     entry.async_on_unload(async_track_time_interval(hass,obj.tick_discovery,timedelta(seconds=30)))
     entry.async_on_unload(async_track_time_interval(hass,obj.diagnostics.sample,timedelta(minutes=5)))
     entry.async_on_unload(async_track_time_interval(hass,obj.backups.tick,timedelta(minutes=1)))
@@ -187,7 +187,7 @@ async def async_unload_entry(hass,entry):
             pass
     frontend.async_remove_panel(hass,DOMAIN); hass.data.pop(DOMAIN,None); return True
 
-@websocket_api.websocket_command({"type": DOMAIN+"/backup", vol.Required("action"):vol.In(["list","run","settings","export","cancel","verify","restore_check","restore","compare","protect","threshold"]), vol.Optional("ids",default=[]):[str], vol.Optional("confirm",default=False):bool, vol.Optional("schedule",default=0):vol.All(int,vol.Range(min=0,max=720)), vol.Optional("protected",default=True):bool, vol.Optional("threshold",default=-75):vol.All(int,vol.Range(min=-85,max=-50)), vol.Optional("retention",default=5):vol.All(int,vol.Range(min=1,max=20))})
+@websocket_api.websocket_command({"type": DOMAIN+"/backup", vol.Required("action"):vol.In(["list","run","settings","export","cancel","verify","restore_check","restore","compare","protect","threshold"]), vol.Optional("ids",default=[]):vol.All([str],vol.Length(max=1024)), vol.Optional("confirm",default=False):bool, vol.Optional("schedule",default=0):vol.All(int,vol.Range(min=0,max=720)), vol.Optional("protected",default=True):bool, vol.Optional("threshold",default=-75):vol.All(int,vol.Range(min=-85,max=-50)), vol.Optional("retention",default=5):vol.All(int,vol.Range(min=1,max=20))})
 @websocket_api.async_response
 async def backup(hass,connection,msg):
     if not connection.user.is_admin: return connection.send_error(msg['id'],'unauthorized','Admin required')

@@ -1,24 +1,25 @@
 {
   "domain": "tasmota_control_center",
   "name": "Tasmota Control Center",
-  "version": "0.10.25",
-  "config_flow": true,
-  "documentation": "https://github.com/GiorgioRoma/tasmota-control-center",
-  "requirements": [
-    "decode-config==16.0.0.0"
+  "after_dependencies": [
+    "mqtt"
   ],
-  "iot_class": "local_polling",
+  "codeowners": [
+    "@GiorgioRoma"
+  ],
+  "config_flow": true,
   "dependencies": [
     "frontend",
     "http",
     "panel_custom",
     "network"
   ],
-  "codeowners": [
-    "@GiorgioRoma"
+  "documentation": "https://github.com/GiorgioRoma/tasmota-control-center#readme",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/GiorgioRoma/tasmota-control-center/issues",
+  "requirements": [
+    "decode-config==16.0.0.0"
   ],
-  "after_dependencies": [
-    "mqtt"
-  ],
-  "issue_tracker": "https://github.com/GiorgioRoma/tasmota-control-center/issues"
+  "version": "0.11.0"
 }

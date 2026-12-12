@@ -87,7 +87,6 @@ export const finalResponsiveCss = `.cc-device-heading{display:flex;align-items:c
 
 // Read-only secondary tables: actual HA widget where available, semantic HTML fallback.
 export function diagnosticTable(labels, rows){return html`<cc-diagnostic-v320 .labels=${labels} .rows=${Array.isArray(rows)?rows.filter(r=>Array.isArray(r)&&r.length===labels.length):[]}></cc-diagnostic-v320>`;}
-export function uiAudit(){return html`<cc-ui-audit-v320></cc-ui-audit-v320>`;}
 export function confirmPrompt(host,message){if(host._uiPrompt||!host.isConnected)return Promise.resolve(false);return new Promise(resolve=>{host._uiPrompt={message,resolve};});}
 export function intervalPrompt(host,value){if(host._uiPrompt||!host.isConnected)return Promise.resolve(null);return new Promise(resolve=>{host._uiPrompt={message:"Intervallo in minuti (15–1440), 0 per disattivare",resolve,numeric:true,value:String(value)};});}
 export function finishPrompt(host,ok){const p=host._uiPrompt;if(!p)return;host._uiPrompt=null;p.resolve(p.numeric?(ok?p.value:null):ok);}
