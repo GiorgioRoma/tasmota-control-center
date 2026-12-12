@@ -1,6 +1,11 @@
 # Tasmota Control Center
 
-Custom integration for Home Assistant — Shared UI 2.5.0 RC. Version 0.10.17.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="custom_components/tasmota_control_center/brand/dark_logo.png">
+  <img alt="Tasmota Control Center" src="custom_components/tasmota_control_center/brand/logo.png" width="370">
+</picture>
+
+Custom integration for Home Assistant — Shared UI 2.5.0 RC. Version 0.10.18.
 
 ## Install with HACS
 1. Open HACS → Custom repositories.
@@ -12,6 +17,9 @@ Requirements: Home Assistant 2026.10.4 or newer (newer versions not yet certifie
 
 ## Installazione italiana
 HACS → Repository personalizzati → aggiungere `https://github.com/GiorgioRoma/tasmota-control-center` come **Integrazione**. Scaricare, riavviare HA, quindi aggiungere l’integrazione da Impostazioni → Dispositivi e servizi se non già configurata.
+
+## Branding
+Local brand images are included for Home Assistant 2026.3+; HACS may use a separate icon source.
 
 ## Status
 Release candidate. Native HA widgets are used when available, with fallback controls. Real HA frontend compatibility still needs validation. No Zigbee2MQTT support.
