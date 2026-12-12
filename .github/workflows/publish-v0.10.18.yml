@@ -1,0 +1,28 @@
+name: Publish v0.10.18
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v0.10.18.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: 'v0.10.18'
+      RELEASE_TARGET: '0fda48b5381fc6e3bd883f34cd15d6cc11434976'
+      RELEASE_TITLE: 'Tasmota Control Center 0.10.18'
+    steps:
+      - name: Publish verified branding release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release already exists; no changes made."
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" --target "$RELEASE_TARGET" --title "$RELEASE_TITLE" --prerelease --notes "Adds local Home Assistant branding, light/dark icons and high-resolution logos. Functional code unchanged. HACS validation passed."
