@@ -1,6 +1,6 @@
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
-export const UI_VERSION = '4.1.0-dev.2';
+export const UI_VERSION = '4.1.0-dev.3';
 export const uiCss = `
 
 :host{--cc-accent:var(--primary-color,#03a9f4);--cc-bg:var(--primary-background-color,#111);--cc-card:var(--card-background-color,#222);--cc-border:var(--divider-color,#444);--cc-text:var(--primary-text-color,#eee);--cc-muted:var(--secondary-text-color,#aaa);--cc-success:var(--success-color,#43a047);--cc-error:var(--error-color,#db4437);--cc-warning:var(--warning-color,#ffa600);--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:12px;--cc-padding:16px;display:block;min-width:0;color:var(--cc-text);background:var(--cc-bg);font-family:inherit;font-size:14px;line-height:1.45}
@@ -293,3 +293,21 @@ export function registeredDeviceEntities(hass, deviceId){
   const registry=Array.isArray(hass.entities)?hass.entities:Object.entries(hass.entities).map(([id,e])=>({...e,entity_id:e?.entity_id||id}));
   return registry.filter(e=>e&&e.device_id===deviceId&&!e.disabled_by&&!e.hidden_by).map(e=>({...e,s:hass.states?.[e.entity_id]}));
 }
+
+export const inventory41Css = `
+@media(max-width:600px){
+.cc-main[data-section=devices] .cc-inventory-intro{display:none}
+.cc-main[data-section=devices] .cc-inventory-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin:4px 0}
+.cc-main[data-section=devices] .cc-inventory-actions #all{font-size:12px;min-height:44px}
+.cc-main[data-section=devices] .table,.cc-main[data-section=devices] .cc-table-wrap{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:4px 0!important}
+.cc-main[data-section=devices] .cc-inventory-shell{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:4px 0!important}
+.cc-inventory-count{margin:4px 0;font-size:13px}
+.cc-bulk-toolbar{bottom:max(4px,env(safe-area-inset-bottom,0px));padding:8px;gap:4px;margin:8px 0 4px}
+.cc-bulk-toolbar__meta small{display:none}
+.cc-bulk-toolbar__meta{gap:4px}
+.cc-bulk-toolbar__clear{min-height:44px}
+.cc-bulk-toolbar__actions>button,.cc-bulk-protection>summary{min-height:48px;padding:4px;gap:2px}
+.cc-bulk-toolbar__actions>*{min-width:0}
+.cc-bulk-protection__menu{min-width:0;width:min(220px,75vw)}
+}
+`;
