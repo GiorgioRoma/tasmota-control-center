@@ -1,6 +1,6 @@
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
-export const UI_VERSION = '4.1.0-dev.4';
+export const UI_VERSION = '4.1.0';
 export const uiCss = `
 
 :host{--cc-accent:var(--primary-color,#03a9f4);--cc-bg:var(--primary-background-color,#111);--cc-card:var(--card-background-color,#222);--cc-border:var(--divider-color,#444);--cc-text:var(--primary-text-color,#eee);--cc-muted:var(--secondary-text-color,#aaa);--cc-success:var(--success-color,#43a047);--cc-error:var(--error-color,#db4437);--cc-warning:var(--warning-color,#ffa600);--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:12px;--cc-padding:16px;display:block;min-width:0;color:var(--cc-text);background:var(--cc-bg);font-family:inherit;font-size:14px;line-height:1.45}
