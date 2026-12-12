@@ -1,6 +1,6 @@
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
-export const UI_VERSION = '4.0.0-dev.5';
+export const UI_VERSION = '4.0.0-dev.6';
 export const uiCss = `
 
 :host{--cc-accent:var(--primary-color,#03a9f4);--cc-bg:var(--primary-background-color,#111);--cc-card:var(--card-background-color,#222);--cc-border:var(--divider-color,#444);--cc-text:var(--primary-text-color,#eee);--cc-muted:var(--secondary-text-color,#aaa);--cc-success:var(--success-color,#43a047);--cc-error:var(--error-color,#db4437);--cc-warning:var(--warning-color,#ffa600);--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:12px;--cc-padding:16px;display:block;min-width:0;color:var(--cc-text);background:var(--cc-bg);font-family:inherit;font-size:14px;line-height:1.45}
@@ -186,4 +186,39 @@ dialog.cc-device-dialog{position:fixed;inset:0;width:100vw!important;height:100d
 .cc-device-dialog .detailbody,.cc-device-dialog .cc-detail-shell{min-width:0;max-width:100%}
 .cc-device-dialog .detailbody a,.cc-device-dialog dd{overflow-wrap:anywhere}
 }
+`;
+
+// Shared HA theme layer. Keep semantic status colors and native controls.
+export const haTheme4Css = `
+:host{--cc-card:var(--ha-card-background,var(--card-background-color,#fff));--cc-border:var(--ha-card-border-color,var(--divider-color));--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:8px;--cc-padding:12px;font-family:var(--ha-font-family,inherit);font-size:var(--ha-font-size-m,14px);line-height:1.45;color:var(--primary-text-color);background:var(--primary-background-color)}
+main.cc-main{box-sizing:border-box}
+.cc-title h1{font-size:var(--ha-font-size-xl,22px);font-weight:500;line-height:1.3}
+.cc-title p,.cc-caption{color:var(--secondary-text-color);font-size:var(--ha-font-size-s,12px)}
+.cc-card h2,.overview h2{font-size:var(--ha-font-size-l,18px);font-weight:500;line-height:1.35;margin:0 0 8px}
+.cc-card h3,.infogroup h3{font-size:var(--ha-font-size-m,14px);font-weight:600;line-height:1.4}
+ha-card,.cc-card,article,.infogroup{border-color:var(--cc-border);border-radius:var(--cc-radius);background:var(--cc-card);box-shadow:var(--ha-card-box-shadow,none)}
+.cc-card{margin:8px 0}
+.cc-card .cc-card{box-shadow:none}
+.cc-table-wrap{border:0;background:transparent;box-shadow:none;margin-top:8px}
+.cc-inventory-actions,.cc-head-actions,.detailfooter-left{gap:8px}
+button,input,select{font-family:inherit;line-height:1.35}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.ok{color:var(--success-color,#43a047)}.bad{color:var(--error-color,#db4437)}.warn{color:var(--warning-color,#ffa600)}.muted{color:var(--secondary-text-color)}
+.cc-danger{color:var(--error-color,#db4437)!important}
+.cc-filter-chip{background:var(--secondary-background-color);border:0;border-radius:8px;padding:4px 8px;color:var(--primary-text-color)}
+@media(max-width:600px){
+main.cc-main{padding:8px 12px}
+.cc-title h1{font-size:20px}
+.cc-title p{font-size:12px}
+.cc-head-actions{gap:6px;justify-content:flex-start}
+.cc-menu{min-width:44px;min-height:44px}
+.cc-stats,.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cc-card{margin:8px 0}
+.cc-card h2{font-size:17px}
+.cc-mobile-nav,.cc-detail-mobile-nav{margin:8px 0}
+.cc-inventory-actions>*{min-height:44px}
+.cc-device-dialog .detailfooter-left>*{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 `;
