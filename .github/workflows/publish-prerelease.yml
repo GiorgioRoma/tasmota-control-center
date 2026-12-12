@@ -16,6 +16,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validate source and frontend version
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m compileall -q custom_components
+          for file in custom_components/*/frontend/*.js; do node --input-type=module --check < "$file"; done
+          python - <<'PYCODE'
+          import json, pathlib, re
+          root = next(pathlib.Path('custom_components').iterdir())
+          version = json.loads((root / 'manifest.json').read_text())['version']
+          panel = (root / 'frontend/panel.js').read_text()
+          suffix = re.search(r'panel-(v[0-9]+)', panel).group(1)
+          init = (root / '__init__.py').read_text()
+          assert f'v{version}' in panel
+          assert f'panel-{suffix}' in panel and f'panel-{suffix}' in init
+          assert f'assets-{suffix}' in init
+          PYCODE
       - uses: hacs/action@main
         with:
           category: integration

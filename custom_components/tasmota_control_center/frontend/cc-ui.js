@@ -107,3 +107,14 @@ export const ux3Css = `
 .cc-tools,.cc-device-toolbar{display:grid!important;grid-template-columns:minmax(200px,2fr) repeat(3,minmax(120px,1fr));align-items:center;gap:8px;min-width:0}.cc-tools>*,.cc-device-toolbar>*{min-width:0;max-width:100%;width:100%}.cc-tools cc-select-v320{max-width:none}.cc-filter-reset{justify-self:end;grid-column:1/-1;width:auto!important}.cc-inventory-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.cc-inventory-actions>*{flex:0 1 auto}.cc-device-dialog .cc-device-heading{align-items:flex-start}.cc-device-dialog .cc-device-heading>div{min-width:0}.cc-device-dialog .cc-detail-close:focus-visible{outline:2px solid var(--primary-color);outline-offset:-2px;border-radius:6px}.cc-device-dialog .cc-detail-content{overflow-wrap:break-word}.cc-device-dialog .cc-detail-content a{overflow-wrap:anywhere}.cc-stats,.stats{grid-auto-rows:1fr}.cc-table-wrap,.table{overflow:visible!important}.cc-inventory-count{font-size:12px;color:var(--secondary-text-color);margin:8px 0}.cc-device-toolbar+ .cc-filter-panel{margin-top:8px}
 @container(max-width:900px){.cc-tools,.cc-device-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-tools>:first-child,.cc-device-toolbar>:first-child{grid-column:1/-1}.cc-inventory-actions{justify-content:flex-start}}@container(max-width:420px){.cc-tools,.cc-device-toolbar{grid-template-columns:1fr}.cc-inventory-actions>*{min-width:0}}@media(max-width:500px){.cc-tools,.cc-device-toolbar{grid-template-columns:1fr}.cc-inventory-actions{gap:4px}}
 `;
+
+// Poll only while visible; no overlapping ticks, bounded retry after a failed read.
+export class VisiblePoll {
+ constructor(run, interval){this.run=run;this.interval=interval;this.failures=0;this.active=false;this.running=false;this.onVisibility=()=>{clearTimeout(this.timer);if(!document.hidden)this.wake();};}
+ start(){if(this.active)return;this.active=true;document.addEventListener('visibilitychange',this.onVisibility);this.wake();}
+ stop(){this.active=false;clearTimeout(this.timer);document.removeEventListener('visibilitychange',this.onVisibility);}
+ wake(){clearTimeout(this.timer);if(this.active&&!this.running&&!document.hidden)void this.tick();}
+ async tick(){if(!this.active||this.running||document.hidden)return;this.running=true;try{const ok=await this.run();this.failures=ok===false?Math.min(5,this.failures+1):0;}catch(_){this.failures=Math.min(5,this.failures+1);}finally{this.running=false;if(this.active&&!document.hidden){const ms=this.failures?Math.min(60000,3000*2**this.failures):this.interval();this.timer=setTimeout(()=>this.tick(),ms);}}}
+}
+// Read-only timeout. Never retry a write or a destructive command automatically.
+export async function boundedRead(promise,ms=12000){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Home Assistant: tempo di risposta esaurito')),ms);})]);}finally{clearTimeout(timer);}}
