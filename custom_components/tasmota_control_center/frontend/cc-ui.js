@@ -1,6 +1,6 @@
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
-export const UI_VERSION = '4.0.0-dev.3';
+export const UI_VERSION = '4.0.0-dev.4';
 export const uiCss = `
 
 :host{--cc-accent:var(--primary-color,#03a9f4);--cc-bg:var(--primary-background-color,#111);--cc-card:var(--card-background-color,#222);--cc-border:var(--divider-color,#444);--cc-text:var(--primary-text-color,#eee);--cc-muted:var(--secondary-text-color,#aaa);--cc-success:var(--success-color,#43a047);--cc-error:var(--error-color,#db4437);--cc-warning:var(--warning-color,#ffa600);--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:12px;--cc-padding:16px;display:block;min-width:0;color:var(--cc-text);background:var(--cc-bg);font-family:inherit;font-size:14px;line-height:1.45}
@@ -161,5 +161,29 @@ export const mobileFilterCss = `
 .cc-filter-summary{display:flex;flex-wrap:wrap;gap:4px;font-size:12px}
 .cc-inventory-actions{margin:4px 0;gap:4px}
 .cc-desktop-view-toggle{display:none!important}
+}
+`;
+
+export const mobileDetailCss = `
+.cc-detail-mobile-nav,.cc-detail-back-label{display:none}
+@media(max-width:600px){
+ha-dialog.cc-device-dialog{--ha-dialog-min-width:100vw;--ha-dialog-max-width:100vw;--ha-dialog-max-height:100dvh;--ha-dialog-min-height:100dvh;--mdc-dialog-min-width:100vw;--mdc-dialog-max-width:100vw;--dialog-content-padding:0px;--ha-dialog-border-radius:0px}
+dialog.cc-device-dialog{position:fixed;inset:0;width:100vw!important;height:100dvh!important;max-height:100dvh!important;max-width:100vw!important;border-radius:0!important;padding:0!important}
+.cc-device-dialog .cc-detail-content{box-sizing:border-box;min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding: max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));min-width:0}
+.cc-device-dialog .cc-detail-top{display:flex!important;align-items:center!important;gap:8px!important;margin-bottom:12px!important}
+.cc-device-dialog .cc-detail-close{order:-1;flex:0 0 44px!important;display:flex;align-items:center;justify-content:center}
+.cc-device-dialog .cc-detail-close .cc-detail-x{display:none}
+.cc-device-dialog .cc-detail-back-label{display:inline-flex}
+.cc-device-dialog .cc-device-heading{gap:8px;align-items:center!important}
+.cc-device-dialog .cc-device-heading h2{font-size:18px!important;line-height:1.3}
+.cc-device-dialog .cc-device-heading p{font-size:12px!important}
+.cc-device-dialog .cc-detail-tabs{display:none!important}
+.cc-device-dialog .cc-detail-mobile-nav{display:flex;align-items:center;gap:8px;margin:12px 0}
+.cc-detail-mobile-nav select{flex:1;min-width:0;min-height:44px;font:inherit;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:8px}
+.cc-device-dialog .detailfooter-left{gap:4px!important;flex-wrap:wrap!important}
+.cc-device-dialog .detailfooter-left>*{min-height:44px}
+.cc-device-dialog .z-groups,.cc-device-dialog .infogroups,.cc-device-dialog .detailgrid{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+.cc-device-dialog .detailbody,.cc-device-dialog .cc-detail-shell{min-width:0;max-width:100%}
+.cc-device-dialog .detailbody a,.cc-device-dialog dd{overflow-wrap:anywhere}
 }
 `;
