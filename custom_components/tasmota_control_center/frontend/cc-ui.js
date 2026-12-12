@@ -1,6 +1,6 @@
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
-export const UI_VERSION = '4.0.0-dev';
+export const UI_VERSION = '4.0.0-dev.2';
 export const uiCss = `
 
 :host{--cc-accent:var(--primary-color,#03a9f4);--cc-bg:var(--primary-background-color,#111);--cc-card:var(--card-background-color,#222);--cc-border:var(--divider-color,#444);--cc-text:var(--primary-text-color,#eee);--cc-muted:var(--secondary-text-color,#aaa);--cc-success:var(--success-color,#43a047);--cc-error:var(--error-color,#db4437);--cc-warning:var(--warning-color,#ffa600);--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:12px;--cc-padding:16px;display:block;min-width:0;color:var(--cc-text);background:var(--cc-bg);font-family:inherit;font-size:14px;line-height:1.45}
@@ -138,3 +138,5 @@ main.cc-main{padding:10px 12px;max-width:100%;overflow-x:clip}
 .cc-device-dialog .cc-detail-content{max-width:100%;min-width:0}
 }
 `;
+
+export const mobileNavCss = `.cc-mobile-nav{display:none}@media(max-width:600px){.cc-main-tabs{display:none!important}.cc-mobile-nav{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px;color:var(--secondary-text-color)}.cc-mobile-nav select{flex:1;min-width:0;min-height:44px;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:12px}}`;
