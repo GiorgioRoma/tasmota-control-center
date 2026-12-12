@@ -1,6 +1,6 @@
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
-export const UI_VERSION = '4.1.0';
+export const UI_VERSION = '4.2.0';
 export const uiCss = `
 
 :host{--cc-accent:var(--primary-color,#03a9f4);--cc-bg:var(--primary-background-color,#111);--cc-card:var(--card-background-color,#222);--cc-border:var(--divider-color,#444);--cc-text:var(--primary-text-color,#eee);--cc-muted:var(--secondary-text-color,#aaa);--cc-success:var(--success-color,#43a047);--cc-error:var(--error-color,#db4437);--cc-warning:var(--warning-color,#ffa600);--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:12px;--cc-padding:16px;display:block;min-width:0;color:var(--cc-text);background:var(--cc-bg);font-family:inherit;font-size:14px;line-height:1.45}
@@ -350,4 +350,23 @@ export const polish41Css = `
 .z-head h2{flex:1;min-width:0}
 }
 .z-alert-icon{display:inline-flex}
+`;
+
+export const polish42Css = `
+@media(max-width:600px){
+.cc-title h1{font-size:18px!important;font-weight:600}
+.cc-title p{font-size:11px!important;line-height:1.35}
+.cc-head-actions{margin:4px 0!important}
+.cc-mobile-nav{gap:6px!important;margin:6px 0!important}
+.cc-inventory-actions{flex-wrap:wrap;justify-content:flex-end!important}
+.cc-inventory-actions cc-ha-action{color:var(--primary-text-color)}
+.cc-inventory-count{font-size:12px!important}
+.cc-main[data-section=settings] .cc-settings-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px;border:1px solid var(--divider-color);border-radius:12px;margin:10px 0}
+.cc-settings-group h3,.cc-settings-group p,.cc-settings-group cc-ha-action{grid-column:1/-1;margin:0}
+.cc-settings-group label{display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}
+.cc-settings-group input{box-sizing:border-box;width:100%!important;min-height:44px;font-size:16px}
+.cc-settings-group cc-ha-action{justify-self:end;color:var(--primary-color)}
+.z-alerts .cc-card>cc-ha-action{grid-column:2;justify-self:start;color:var(--primary-text-color);min-width:0}
+.z-alerts .cc-card{gap:2px 6px!important}
+}
 `;
