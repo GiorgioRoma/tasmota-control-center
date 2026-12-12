@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.2
+
+- Shared UI 4.0: compact mobile inventory, optional grouping, section selector, collapsible filters and full-height details.
+- Responsive charts and touch-friendly mesh; shared HA theme styling.
+- Browser inventory regression matrix: seven viewport sizes, light/dark, Chromium with synthetic data.
+- No backend or storage schema changes. Real HA/Safari acceptance remains pending.
+
 ## 1.0.0-rc.1
 
 - Feature freeze, versioned frontend assets and RC publication support.
