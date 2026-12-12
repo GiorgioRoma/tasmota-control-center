@@ -1,6 +1,6 @@
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
-export const UI_VERSION = '4.0.0';
+export const UI_VERSION = '4.1.0-dev.1';
 export const uiCss = `
 
 :host{--cc-accent:var(--primary-color,#03a9f4);--cc-bg:var(--primary-background-color,#111);--cc-card:var(--card-background-color,#222);--cc-border:var(--divider-color,#444);--cc-text:var(--primary-text-color,#eee);--cc-muted:var(--secondary-text-color,#aaa);--cc-success:var(--success-color,#43a047);--cc-error:var(--error-color,#db4437);--cc-warning:var(--warning-color,#ffa600);--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:12px;--cc-padding:16px;display:block;min-width:0;color:var(--cc-text);background:var(--cc-bg);font-family:inherit;font-size:14px;line-height:1.45}
@@ -221,4 +221,28 @@ main.cc-main{padding:8px 12px}
 .cc-device-dialog .detailfooter-left>*{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+`;
+
+// iOS acceptance refinements: one internal scroll surface and an independent action menu.
+export const detail41Css = `
+@media(max-width:600px){
+.cc-device-dialog .cc-detail-content{min-height:0!important;padding:8px 12px max(12px,env(safe-area-inset-bottom,0px))!important}
+.cc-device-dialog .cc-detail-top{position:sticky;top:0;z-index:4;background:var(--cc-card);padding:6px 0;margin:0 0 6px!important;border-bottom:1px solid var(--divider-color)}
+.cc-device-dialog .cc-detail-close{align-self:center}
+.cc-device-dialog .cc-detail-shell{overflow:visible}
+.cc-device-dialog .detailfooter{display:block!important;min-width:0}
+.cc-device-dialog .detailfooter-left{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:4px!important;position:relative}
+.cc-device-dialog .detailfooter-left>cc-ha-action,.cc-device-dialog .detailfooter-left>ha-button,.cc-device-dialog .detailfooter-left>button{flex:1 1 0!important;min-width:0;white-space:normal;overflow-wrap:normal;word-break:normal;font-size:13px}
+.cc-device-dialog details.cc-more{position:static!important;flex:0 0 44px!important;padding:0!important;border:0!important;margin:0!important}
+.cc-device-dialog details.cc-more summary{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0!important;list-style:none;margin:0!important}
+.cc-device-dialog details.cc-more summary::-webkit-details-marker{display:none}
+.cc-device-dialog details.cc-more summary .cc-more-text{display:none}
+.cc-device-dialog details.cc-more[open]>div{position:absolute;right:0;top:100%;z-index:8;display:flex;flex-direction:column;align-items:stretch;width:min(260px,100%);padding:8px;background:var(--cc-card);border:1px solid var(--divider-color);border-radius:12px;box-shadow:0 4px 16px #0003}
+.cc-device-dialog details.cc-more[open]>div>*{min-height:44px;white-space:normal;overflow-wrap:normal}
+.cc-device-dialog .cc-detail-mobile-nav{margin:6px 0!important}
+.cc-device-dialog .detailfooter-right{margin:0;font-size:12px}
+.cc-device-dialog cc-info-fields-v320{height:auto;min-width:0}
+}
+.cc-more-icon{display:none}
+@media(max-width:600px){.cc-more-icon{display:inline-flex}}
 `;
