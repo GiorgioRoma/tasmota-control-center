@@ -1,0 +1,23 @@
+{
+  "domain": "tasmota_control_center",
+  "name": "Tasmota Control Center",
+  "version": "0.10.17",
+  "config_flow": true,
+  "documentation": "https://github.com/GiorgioRoma/tasmota-control-center",
+  "requirements": [
+    "decode-config==16.0.0.0"
+  ],
+  "iot_class": "local_polling",
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom"
+  ],
+  "codeowners": [
+    "@GiorgioRoma"
+  ],
+  "after_dependencies": [
+    "mqtt"
+  ],
+  "issue_tracker": "https://github.com/GiorgioRoma/tasmota-control-center/issues"
+}

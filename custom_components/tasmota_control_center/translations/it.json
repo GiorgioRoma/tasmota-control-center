@@ -1,0 +1,1 @@
+{"config":{"step":{"user":{"title":"Tasmota Control Center","data":{"network":"Rete IPv4 (CIDR)"}}},"error":{"invalid_network":"Inserire una rete IPv4 privata con massimo 1024 indirizzi"},"abort":{"single_instance_allowed":"Già configurato"}}}
