@@ -1,3 +1,8 @@
+## 1.0.0-rc.3
+
+- Shared UI 4.1.0: mobile detail layout, action menu, device icons and technical labels.
+- Expanded responsive UI regression tests. Live Home Assistant validation pending.
+
 # Changelog
 
 ## 1.0.0-rc.2
