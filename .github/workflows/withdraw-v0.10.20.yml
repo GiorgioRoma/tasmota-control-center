@@ -1,0 +1,30 @@
+name: Withdraw defective v0.10.20
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/withdraw-v0.10.20.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  withdraw:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BAD_TAG: 'v0.10.20'
+      BAD_SHA: '7261a34e2158e4490eba409df2376249cb347a97'
+    steps:
+      - name: Withdraw only the known defective pre-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view "$BAD_TAG" >/dev/null 2>&1; then
+            echo "Release already absent."
+            exit 0
+          fi
+          actual=$(gh api "repos/$GH_REPO/git/ref/tags/$BAD_TAG" --jq '.object.sha')
+          [[ "$actual" == "$BAD_SHA" ]]
+          [[ "$(gh release view "$BAD_TAG" --json isPrerelease --jq '.isPrerelease')" == true ]]
+          gh release delete "$BAD_TAG" --cleanup-tag --yes
