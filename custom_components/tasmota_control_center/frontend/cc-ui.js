@@ -1,6 +1,6 @@
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
-export const UI_VERSION = '3.2.0';
+export const UI_VERSION = '4.0.0-dev';
 export const uiCss = `
 
 :host{--cc-accent:var(--primary-color,#03a9f4);--cc-bg:var(--primary-background-color,#111);--cc-card:var(--card-background-color,#222);--cc-border:var(--divider-color,#444);--cc-text:var(--primary-text-color,#eee);--cc-muted:var(--secondary-text-color,#aaa);--cc-success:var(--success-color,#43a047);--cc-error:var(--error-color,#db4437);--cc-warning:var(--warning-color,#ffa600);--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:12px;--cc-padding:16px;display:block;min-width:0;color:var(--cc-text);background:var(--cc-bg);font-family:inherit;font-size:14px;line-height:1.45}
@@ -117,3 +117,24 @@ export class VisiblePoll {
 }
 // Read-only timeout. Never retry a write or a destructive command automatically.
 export async function boundedRead(promise,ms=12000){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Home Assistant: tempo di risposta esaurito')),ms);})]);}finally{clearTimeout(timer);}}
+
+export const mobile4Css = `
+@media(max-width:600px){
+main.cc-main{padding:10px 12px;max-width:100%;overflow-x:clip}
+.cc-head{gap:6px}.cc-title h1{font-size:20px}.cc-title p{font-size:11px}
+.cc-head-actions{gap:4px;justify-content:space-between}
+.cc-main[data-section]:not([data-section="overview"])>.cc-stats,.cc-main[data-section]:not([data-section="overview"])>.stats{display:none!important}
+.cc-stats,.stats{gap:6px;margin:8px 0}
+.cc-tools,.cc-device-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}
+.cc-tools>:first-child,.cc-device-toolbar>:first-child{grid-column:1/-1}
+.cc-primary-filter{display:flex!important;flex-direction:column;align-items:stretch;gap:2px;font-size:12px}
+.cc-primary-filter cc-select-v320{width:100%;min-width:0}
+.cc-inventory-actions{gap:4px;align-items:center}
+.cc-inventory-actions cc-ha-action{font-size:12px}
+.cc-card{padding:12px!important}.cc-card h2{font-size:18px}
+.z-alerts{gap:6px!important}.z-alerts .cc-card{padding:8px 12px!important}
+.z-alerts p{margin:4px 0!important}.z-alerts small{font-size:12px}
+.cc-caption{font-size:12px}
+.cc-device-dialog .cc-detail-content{max-width:100%;min-width:0}
+}
+`;
