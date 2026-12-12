@@ -1,0 +1,26 @@
+name: RC3 validation and release
+on:
+  push:
+    branches: [ui41-ios-refinement]
+permissions:
+  contents: write
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: python3 -m compileall -q custom_components
+      - run: node tests/test_mobile_ui.mjs
+      - name: Publish validated candidate
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -c 'import glob,json; assert json.load(open(glob.glob("custom_components/*/manifest.json")[0]))["version"] == "1.0.0-rc.3"'
+          grep -q "UI_VERSION = '4.1.0'" custom_components/*/frontend/cc-ui.js
+          gh release create v1.0.0-rc.3 --target "$GITHUB_SHA" --prerelease --title "1.0.0-rc.3" --notes "Shared UI 4.1.0; mobile UI regression checks passed. Live Home Assistant validation pending."
