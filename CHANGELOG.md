@@ -1,3 +1,8 @@
+## 1.0.0-rc.5
+
+- Mobile inventory diagnostics, firmware availability filters, compact controls and unpaginated inventory.
+- Shared UI 4.3.0; live HA validation pending.
+
 ## 1.0.0-rc.4
 
 - Compact mobile inventory and diagnostic cards, clearer settings and labels, keyboard focus refinement.
