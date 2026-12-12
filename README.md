@@ -2,7 +2,7 @@
 
 ![Tasmota Control Center](https://raw.githubusercontent.com/GiorgioRoma/tasmota-control-center/v0.10.19/custom_components/tasmota_control_center/brand/icon.png)
 
-Custom integration for Home Assistant — Shared UI 3.0.0 RC. Version 0.10.20.
+Custom integration for Home Assistant — Shared UI 3.0.0 RC. Version 0.10.21.
 
 ## Install with HACS
 1. Open HACS → Custom repositories.
