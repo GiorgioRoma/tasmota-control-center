@@ -1,7 +1,7 @@
 {
   "domain": "tasmota_control_center",
   "name": "Tasmota Control Center",
-  "version": "0.10.18",
+  "version": "0.10.19",
   "config_flow": true,
   "documentation": "https://github.com/GiorgioRoma/tasmota-control-center",
   "requirements": [
@@ -11,7 +11,8 @@
   "dependencies": [
     "frontend",
     "http",
-    "panel_custom"
+    "panel_custom",
+    "network"
   ],
   "codeowners": [
     "@GiorgioRoma"

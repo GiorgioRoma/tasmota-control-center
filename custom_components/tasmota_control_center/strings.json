@@ -1,1 +1,34 @@
-{"config":{"step":{"user":{"title":"Tasmota Control Center","data":{"network":"IPv4 network (CIDR)"}}},"error":{"invalid_network":"Enter a private IPv4 network of at most 1024 addresses"},"abort":{"single_instance_allowed":"Already configured"}}}
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose your local network",
+        "description": "Select a network detected by Home Assistant. Device discovery starts after confirmation. Available mode: {mqtt}. Choose Manual for another network.",
+        "data": {
+          "network_choice": "Local network"
+        }
+      },
+      "reconfigure": {
+        "title": "Choose your local network",
+        "description": "Select a network detected by Home Assistant. Device discovery starts after confirmation. Available mode: {mqtt}. Choose Manual for another network.",
+        "data": {
+          "network_choice": "Local network"
+        }
+      },
+      "manual": {
+        "title": "Manual setup",
+        "description": "Enter the local network to scan, e.g. 192.168.1.0/24 (254 usable addresses). If unsure, check Settings → System → Network. Only private IPv4 networks up to 1024 addresses are allowed.",
+        "data": {
+          "network": "IPv4 network (e.g. 192.168.1.0/24)"
+        }
+      }
+    },
+    "error": {
+      "invalid_network": "Select or enter a private IPv4 network with at most 1024 addresses (e.g. 192.168.1.0/24)."
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured",
+      "reconfigure_successful": "Reconfiguration successful"
+    }
+  }
+}
