@@ -1,3 +1,8 @@
+## 1.0.0-rc.4
+
+- Compact mobile inventory and diagnostic cards, clearer settings and labels, keyboard focus refinement.
+- Shared UI 4.2.0. Live iOS validation pending.
+
 ## 1.0.0-rc.3
 
 - Shared UI 4.1.0: mobile detail layout, action menu, device icons and technical labels.
