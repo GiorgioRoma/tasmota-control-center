@@ -1,7 +1,7 @@
 {
   "domain": "tasmota_control_center",
   "name": "Tasmota Control Center",
-  "version": "0.10.22",
+  "version": "0.10.23",
   "config_flow": true,
   "documentation": "https://github.com/GiorgioRoma/tasmota-control-center",
   "requirements": [

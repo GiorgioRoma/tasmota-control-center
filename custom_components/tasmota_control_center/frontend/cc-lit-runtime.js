@@ -668,14 +668,14 @@ var CcMetricLit = class extends i4 {
   static styles = i`
     :host{display:block;min-width:0} section.cc-card,ha-card.cc-card{display:block;box-sizing:border-box;height:100%;padding:10px 12px;color:var(--primary-text-color)}section.cc-card{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:var(--ha-card-border-radius,12px)}
     :host([role=button]){cursor:pointer}:host([role=button]:hover) .cc-card{background:color-mix(in srgb,var(--primary-color) 6%,var(--card-background-color))} :host(:focus-visible){outline:2px solid var(--cc-accent,var(--primary-color));outline-offset:2px;border-radius:var(--cc-radius,12px)}
-    span{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere} b{display:block;font-size:24px;font-weight:500;margin-top:2px} cc-icon-v310{--cc-icon-size:18px}.ok{color:var(--cc-success,var(--success-color))}.bad{color:var(--cc-error,var(--error-color))}.warn{color:var(--cc-warning,var(--warning-color))}.shield{color:var(--cc-accent,var(--primary-color))}
+    span{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere} b{display:block;font-size:24px;font-weight:500;margin-top:2px} cc-icon-v320{--cc-icon-size:18px}.ok{color:var(--cc-success,var(--success-color))}.bad{color:var(--cc-error,var(--error-color))}.warn{color:var(--cc-warning,var(--warning-color))}.shield{color:var(--cc-accent,var(--primary-color))}
   `;
   render() {
     const tone = ["ok", "bad", "warn", "shield"].includes(this.tone) ? this.tone : "";
-    return nativeHtml`<cc-ha-card class="cc-card"><span>${this.icon ? b2`<cc-icon-v310 .icon=${this.icon} size="18"></cc-icon-v310>` : null}${this.label}</span><b class=${tone}>${this.value}</b></cc-ha-card>`;
+    return nativeHtml`<cc-ha-card class="cc-card"><span>${this.icon ? b2`<cc-icon-v320 .icon=${this.icon} size="18"></cc-icon-v320>` : null}${this.label}</span><b class=${tone}>${this.value}</b></cc-ha-card>`;
   }
 };
-if (!customElements.get("cc-metric-lit-v310")) customElements.define("cc-metric-lit-v310", CcMetricLit);
+if (!customElements.get("cc-metric-lit-v320")) customElements.define("cc-metric-lit-v320", CcMetricLit);
 
 // shared/components.ts
 var common = i`:host{display:block;min-width:0;color:var(--primary-text-color);font:inherit}button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:0}button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}`;
@@ -723,7 +723,7 @@ var CcCopy = class extends i4 {
     if (changed.has("value")) this.status = "";
   }
   render() {
-    return b2`${customElements.get('ha-icon-button') ? b2`<ha-icon-button .label=${`Copia ${this.label}`} aria-label=${`Copia ${this.label}`} @click=${this.copy}><cc-icon-v310 slot="icon" icon="mdi:content-copy" size="18"></cc-icon-v310></ha-icon-button>` : b2`<button data-cc-fallback="ha-icon-button" type="button" aria-label=${`Copia ${this.label}`} title=${`Copia ${this.label}`} @click=${this.copy}><cc-icon-v310 icon="mdi:content-copy" size="18"></cc-icon-v310></button>`}<span role="status">${this.status}</span>`;
+    return b2`${customElements.get('ha-icon-button') ? b2`<ha-icon-button .label=${`Copia ${this.label}`} aria-label=${`Copia ${this.label}`} @click=${this.copy}><cc-icon-v320 slot="icon" icon="mdi:content-copy" size="18"></cc-icon-v320></ha-icon-button>` : b2`<button data-cc-fallback="ha-icon-button" type="button" aria-label=${`Copia ${this.label}`} title=${`Copia ${this.label}`} @click=${this.copy}><cc-icon-v320 icon="mdi:content-copy" size="18"></cc-icon-v320></button>`}<span role="status">${this.status}</span>`;
   }
 };
 var CcFields = class extends i4 {
@@ -735,7 +735,7 @@ var CcFields = class extends i4 {
   }
   static styles = [common, i`:host{height:100%}section.cc-card{display:block;height:100%;box-sizing:border-box;padding:12px;border:1px solid var(--divider-color);border-radius:var(--cc-radius,12px);background:var(--cc-card,var(--card-background-color));color:inherit}h3{margin:0 0 8px;font-size:15px}dl{margin:0}dl>div{border-top:1px solid var(--divider-color);padding:6px 0}dt{font-size:12px;color:var(--secondary-text-color)}dd{margin:0;display:flex;align-items:center;gap:4px;overflow-wrap:anywhere}dd span{flex:1;min-width:0}`];
   render() {
-    return b2`<section class="cc-card"><h3>${this.heading}</h3><dl>${c4(this.fields, (f3) => f3.id, (f3) => b2`<div><dt>${f3.label}</dt><dd><span>${f3.value}</span>${f3.copy && f3.value && f3.value !== "\u2014" ? b2`<cc-copy-v310 .value=${f3.value} .label=${f3.label}></cc-copy-v310>` : A}</dd></div>`)}</dl></section>`;
+    return b2`<section class="cc-card"><h3>${this.heading}</h3><dl>${c4(this.fields, (f3) => f3.id, (f3) => b2`<div><dt>${f3.label}</dt><dd><span>${f3.value}</span>${f3.copy && f3.value && f3.value !== "\u2014" ? b2`<cc-copy-v320 .value=${f3.value} .label=${f3.label}></cc-copy-v320>` : A}</dd></div>`)}</dl></section>`;
   }
 };
 var CcDisclosure = class extends i4 {
@@ -772,7 +772,7 @@ var CcIcon = class extends i4 {
   static styles = i`:host{display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle;color:inherit;line-height:1}svg{display:block;width:var(--cc-icon-size,18px);height:var(--cc-icon-size,18px);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}`;
   render() { if(customElements.get("ha-icon") && this.icon) return b2`<ha-icon .icon=${this.icon} style="--mdc-icon-size:var(--cc-icon-size,18px)" aria-hidden="true"></ha-icon>`; const key = this.icon.replace(/^mdi:/, ""); return b2`<svg data-cc-fallback="ha-icon" viewBox="0 0 24 24" width=${this.size} height=${this.size} aria-hidden="true">${iconPaths[key] ?? iconPaths.devices}</svg>`; }
 };
-for (const [tag, cls] of [["cc-icon-v310", CcIcon], ["cc-tabs-v310", CcTabs], ["cc-copy-v310", CcCopy], ["cc-fields-v310", CcFields], ["cc-disclosure-v310", CcDisclosure]]) {
+for (const [tag, cls] of [["cc-icon-v320", CcIcon], ["cc-tabs-v320", CcTabs], ["cc-copy-v320", CcCopy], ["cc-fields-v320", CcFields], ["cc-disclosure-v320", CcDisclosure]]) {
   if (!customElements.get(tag)) customElements.define(tag, cls);
 }
 export {
