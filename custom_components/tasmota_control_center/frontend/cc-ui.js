@@ -1,6 +1,6 @@
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
-export const UI_VERSION = '4.1.0-dev.1';
+export const UI_VERSION = '4.1.0-dev.2';
 export const uiCss = `
 
 :host{--cc-accent:var(--primary-color,#03a9f4);--cc-bg:var(--primary-background-color,#111);--cc-card:var(--card-background-color,#222);--cc-border:var(--divider-color,#444);--cc-text:var(--primary-text-color,#eee);--cc-muted:var(--secondary-text-color,#aaa);--cc-success:var(--success-color,#43a047);--cc-error:var(--error-color,#db4437);--cc-warning:var(--warning-color,#ffa600);--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:12px;--cc-padding:16px;display:block;min-width:0;color:var(--cc-text);background:var(--cc-bg);font-family:inherit;font-size:14px;line-height:1.45}
@@ -246,3 +246,50 @@ export const detail41Css = `
 .cc-more-icon{display:none}
 @media(max-width:600px){.cc-more-icon{display:inline-flex}}
 `;
+
+// Prefer explicit HA entity metadata; never infer an appliance from its name.
+// Protection and connectivity remain separate from the functional icon.
+export function deviceIcon(device, entities = [], fallback = 'mdi:devices') {
+  if (device?.role === 'Coordinator') return 'mdi:access-point';
+  const classes = {
+    door:'door-closed',window:'window-closed',garage_door:'garage',opening:'door-open',
+    motion:'motion-sensor',occupancy:'motion-sensor',presence:'account',
+    moisture:'water-alert',smoke:'smoke-detector',gas:'gas-cylinder',
+    carbon_monoxide:'molecule-co',tamper:'shield-alert',vibration:'vibrate',
+    temperature:'thermometer',humidity:'water-percent',illuminance:'brightness-5',
+    plug:'power-socket-eu',outlet:'power-socket-eu',switch:'toggle-switch',
+    shutter:'window-shutter',blind:'blinds',curtain:'curtains',shade:'roller-shade',
+    gate:'gate',awning:'awning',damper:'valve',lock:'lock',
+    refrigerator:'fridge',washing_machine:'washing-machine',dryer:'tumble-dryer',
+    dishwasher:'dishwasher',oven:'stove'
+  };
+  const domains={alarm_control_panel:'shield-home',lock:'lock',light:'lightbulb',
+    climate:'thermostat',fan:'fan',cover:'window-shutter',water_heater:'water-boiler',
+    vacuum:'robot-vacuum',valve:'valve',camera:'cctv',humidifier:'air-humidifier',
+    media_player:'speaker',switch:'toggle-switch'};
+  const ranked=[];
+  for(const entity of entities||[]){
+    const id=String(entity?.id||entity?.entity_id||'');
+    const domain=id.split('.')[0];
+    const attrs=entity?.s?.attributes||entity?.attributes||{};
+    const category=entity?.category||entity?.entity_category||attrs.entity_category;
+    if(category==='diagnostic'||category==='config')continue;
+    const cls=entity?.class||entity?.device_class||attrs.device_class;
+    if(['battery','signal_strength','power','energy','voltage','current','timestamp','connectivity','duration'].includes(cls))continue;
+    const functional=domain==='binary_sensor'||domain==='sensor'||domain==='switch'||domain==='cover'||domain==='lock';
+    const mapped= functional?classes[cls]:null;
+    const semantic=mapped||domains[domain];
+    if(!semantic)continue;
+    const explicit=entity?.icon||attrs.icon;
+    const icon=typeof explicit==='string'&&/^mdi:[a-z0-9-]+$/.test(explicit)?explicit:'mdi:'+semantic;
+    const score=mapped?(domain==='sensor'?30:90):domain==='switch'?50:80;
+    ranked.push({icon,score,id});
+  }
+  ranked.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+  return ranked[0]?.icon || (device?.role==='Router'?'mdi:router-wireless':fallback);
+}
+export function registeredDeviceEntities(hass, deviceId){
+  if(!deviceId||!hass?.entities)return [];
+  const registry=Array.isArray(hass.entities)?hass.entities:Object.entries(hass.entities).map(([id,e])=>({...e,entity_id:e?.entity_id||id}));
+  return registry.filter(e=>e&&e.device_id===deviceId&&!e.disabled_by&&!e.hidden_by).map(e=>({...e,s:hass.states?.[e.entity_id]}));
+}
