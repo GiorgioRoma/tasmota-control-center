@@ -2,7 +2,7 @@
 
 ![Tasmota Control Center](https://raw.githubusercontent.com/GiorgioRoma/tasmota-control-center/v0.10.19/custom_components/tasmota_control_center/brand/icon.png)
 
-Custom integration for Home Assistant — Shared UI 3.0.0 RC. Version 0.10.21.
+Custom integration for Home Assistant — Shared UI 3.1.0 RC. Version 0.10.22.
 
 ## Install with HACS
 1. Open HACS → Custom repositories.
@@ -15,8 +15,8 @@ Requirements: Home Assistant 2026.10.4 or newer (newer versions not yet certifie
 ## Installazione italiana
 HACS → Repository personalizzati → aggiungere `https://github.com/GiorgioRoma/tasmota-control-center` come **Integrazione**. Scaricare, riavviare HA, quindi aggiungere l’integrazione da Impostazioni → Dispositivi e servizi se non già configurata.
 
-## UI 3.0
-Responsive inventory tables, compact navigation, simplified device dialogs and developer tools hidden behind an advanced disclosure. Native HA controls are retained where compatible. Local brand images are included for Home Assistant 2026.3+; HACS may use a separate icon source.
+## UI 3.1
+Paginated inventory (10/20/50/100 rows), sticky desktop headers, consistent filters, responsive inventory tables, compact navigation, simplified device dialogs and developer tools hidden behind an advanced disclosure. Native HA controls are retained where compatible. Local brand images are included for Home Assistant 2026.3+; HACS may use a separate icon source.
 
 Tasmota setup detects eligible IPv4 networks, supports guided manual entry and reconfiguration. Initial device discovery starts after configuration.
 
