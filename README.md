@@ -1,11 +1,8 @@
 # Tasmota Control Center
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="custom_components/tasmota_control_center/brand/dark_logo.png">
-  <img alt="Tasmota Control Center" src="custom_components/tasmota_control_center/brand/logo.png" width="370">
-</picture>
+![Tasmota Control Center](https://raw.githubusercontent.com/GiorgioRoma/tasmota-control-center/v0.10.19/custom_components/tasmota_control_center/brand/icon.png)
 
-Custom integration for Home Assistant — Shared UI 2.5.0 RC. Version 0.10.19.
+Custom integration for Home Assistant — Shared UI 3.0.0 RC. Version 0.10.20.
 
 ## Install with HACS
 1. Open HACS → Custom repositories.
