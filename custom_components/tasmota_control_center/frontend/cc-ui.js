@@ -1,6 +1,6 @@
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
-export const UI_VERSION = '4.4.0';
+export const UI_VERSION = '4.5.0';
 export const uiCss = `
 
 :host{--cc-accent:var(--primary-color,#03a9f4);--cc-bg:var(--primary-background-color,#111);--cc-card:var(--card-background-color,#222);--cc-border:var(--divider-color,#444);--cc-text:var(--primary-text-color,#eee);--cc-muted:var(--secondary-text-color,#aaa);--cc-success:var(--success-color,#43a047);--cc-error:var(--error-color,#db4437);--cc-warning:var(--warning-color,#ffa600);--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:12px;--cc-padding:16px;display:block;min-width:0;color:var(--cc-text);background:var(--cc-bg);font-family:inherit;font-size:14px;line-height:1.45}
@@ -94,7 +94,7 @@ export function promptMarkup(host){return html`<cc-ha-dialog id="ccPrompt" aria-
 
 export function loadingIndicator(){return customElements.get('ha-progress-ring')?html`<ha-progress-ring indeterminate style="--track-width:2px;--size:18px;vertical-align:middle" aria-label="Operazione in corso"></ha-progress-ring>`:customElements.get('ha-circular-progress')?html`<ha-circular-progress indeterminate size="small"></ha-circular-progress>`:html`<span data-cc-fallback="ha-progress-ring" class="cc-spinner" role="status" aria-label="Operazione in corso">…</span>`;}
 export function statusNotice(message,type='info'){return customElements.get('ha-alert')?html`<ha-alert alert-type=${type}>${message}</ha-alert>`:html`<div data-cc-fallback="ha-alert" class=${type==='error'?'cc-error':'z-notice'} role=${type==='error'?'alert':'status'}>${message}</div>`;}
-export function detailHeader({iconName,name,model,area,status,tone,extra=''}){return html`<header class="cc-device-heading"><cc-icon-v320 icon=${iconName} size="32"></cc-icon-v320><div><h2>${name} ${extra}</h2><p>${model} · ${area}</p><p class=${tone}>${status}</p></div></header>`;}
+export function detailHeader({name}){return html`<header class="cc-device-heading"><div><h2>${name}</h2></div></header>`;}
 
 // UI 3.0: layout overrides are intentionally last in both panels.
 export const ux3Css = `
