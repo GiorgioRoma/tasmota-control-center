@@ -1,6 +1,6 @@
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
-export const UI_VERSION = '4.7.0';
+export const UI_VERSION = '4.8.0';
 export const uiCss = `
 
 :host{--cc-accent:var(--primary-color,#03a9f4);--cc-bg:var(--primary-background-color,#111);--cc-card:var(--card-background-color,#222);--cc-border:var(--divider-color,#444);--cc-text:var(--primary-text-color,#eee);--cc-muted:var(--secondary-text-color,#aaa);--cc-success:var(--success-color,#43a047);--cc-error:var(--error-color,#db4437);--cc-warning:var(--warning-color,#ffa600);--cc-radius:var(--ha-card-border-radius,12px);--cc-gap:12px;--cc-padding:16px;display:block;min-width:0;color:var(--cc-text);background:var(--cc-bg);font-family:inherit;font-size:14px;line-height:1.45}
@@ -353,6 +353,8 @@ export const polish41Css = `
 `;
 
 export const polish42Css = `
+.cc-device-dialog .detailfooter-left{align-items:center!important;gap:8px!important}.cc-device-dialog .detailfooter-left>cc-ha-action{display:inline-flex!important;align-items:center;justify-content:center;border:1px solid var(--divider-color);border-radius:8px;min-height:44px;color:var(--primary-text-color);flex:0 1 auto!important}.cc-action-label{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;line-height:1.2}.cc-action-label cc-icon-v320{flex:none}.cc-device-dialog details.cc-more{position:relative!important;flex:0 0 44px!important;width:44px;padding:0!important;border:0!important}.cc-device-dialog .cc-more>summary{display:flex!important;align-items:center;justify-content:center;list-style:none;width:44px;height:44px;padding:0!important}.cc-more summary::-webkit-details-marker{display:none}.cc-more .cc-more-text{display:none!important}.cc-more .cc-more-icon{display:inline-flex!important}.cc-device-dialog .cc-more[open]>div{position:absolute!important;top:calc(100% + 6px);right:0;left:auto!important;display:flex!important;flex-direction:column;align-items:stretch;width:max-content;max-width:min(280px,80vw);padding:6px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;box-shadow:0 6px 20px #0005;z-index:20}.cc-device-dialog .cc-more>div>cc-ha-action{justify-content:flex-start;min-height:44px}.cc-device-dialog .cc-more>summary:focus:not(:focus-visible){outline:none!important}@media(max-width:600px){.cc-device-dialog .detailfooter-left>cc-ha-action{flex:1 1 0!important;min-width:0}.cc-action-label{font-size:13px}}
+
 .cc-device-dialog .detailfooter-left>cc-ha-action,.cc-device-dialog .cc-more>summary{border:1px solid var(--divider-color);border-radius:8px;color:var(--primary-text-color);padding:4px 8px;min-height:44px;box-sizing:border-box}.cc-device-dialog .detailfooter-left>cc-ha-action[disabled]{opacity:.5}.cc-device-dialog .z-group dl>div,.cc-device-dialog .infogroups dl>div{padding:7px 0!important;min-height:0!important}.cc-device-dialog .detailfooter-left{align-items:center!important}
 
 @media(max-width:600px){
