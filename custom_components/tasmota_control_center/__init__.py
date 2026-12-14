@@ -161,7 +161,7 @@ async def async_setup_entry(hass,entry):
     hass.data[DOMAIN]=obj
     if not hass.data.get(DOMAIN+'_registered'):
         await hass.http.async_register_static_paths([StaticPathConfig('/tcc-assets-v10011/panel.js',str(Path(__file__).parent/'frontend'/'panel.js'),False), StaticPathConfig('/tcc-assets-v10011/cc-ui.js',str(Path(__file__).parent/'frontend'/'cc-ui.js'),False), StaticPathConfig('/tcc-assets-v10011/cc-lit-runtime.js',str(Path(__file__).parent/'frontend'/'cc-lit-runtime.js'),False), StaticPathConfig('/tcc-assets-v10011/cc-lit-advanced.js',str(Path(__file__).parent/'frontend'/'cc-lit-advanced.js'),False)])
-        websocket_api.async_register_command(hass,discovery_settings); websocket_api.async_register_command(hass,diagnostics); websocket_api.async_register_command(hass,inventory); websocket_api.async_register_command(hass,scan); websocket_api.async_register_command(hass,backup); websocket_api.async_register_command(hass,ota); hass.data[DOMAIN+'_registered']=True
+        websocket_api.async_register_command(hass,configuration); websocket_api.async_register_command(hass,discovery_settings); websocket_api.async_register_command(hass,diagnostics); websocket_api.async_register_command(hass,inventory); websocket_api.async_register_command(hass,scan); websocket_api.async_register_command(hass,backup); websocket_api.async_register_command(hass,ota); hass.data[DOMAIN+'_registered']=True
     await panel_custom.async_register_panel(hass, frontend_url_path=DOMAIN, webcomponent_name='tcc-panel-v10011', sidebar_title='Tasmota Control Center', sidebar_icon='mdi:chip', module_url='/tcc-assets-v10011/panel.js', require_admin=True)
     entry.async_on_unload(async_track_time_interval(hass,obj.tick_discovery,timedelta(seconds=30)))
     entry.async_on_unload(async_track_time_interval(hass,obj.diagnostics.sample,timedelta(minutes=5)))
@@ -272,3 +272,41 @@ async def discovery_settings(hass,connection,msg):
     await obj.discovery_store.async_save(settings)
     obj.discovery=settings
     connection.send_result(msg['id'],obj.discovery)
+
+CONFIG_RANGES = {"TelePeriod": (0,3600), "PowerOnState": (0,5), "PowerRetain": (0,1), "SensorRetain": (0,1), "MqttRetry": (10,32000), "Sleep": (0,250), "LedState": (0,8), "SaveData": (0,3600)}
+
+@websocket_api.websocket_command({"type": DOMAIN+"/configuration", vol.Required("mac"):str, vol.Required("parameter"):vol.In(list(CONFIG_RANGES)), vol.Optional("value"):int, vol.Optional("confirm",default=False):bool})
+@websocket_api.async_response
+async def configuration(hass,connection,msg):
+    if not connection.user.is_admin:
+        return connection.send_error(msg["id"],"unauthorized","Admin required")
+    obj=hass.data.get(DOMAIN)
+    try:
+        if not obj or obj.closing: raise ValueError("Integration unavailable")
+        async with obj.lock:
+            d=obj.devices[msg["mac"]]
+            ip=ipaddress.ip_address(d["ip"])
+            if ip.version!=4 or ip not in ipaddress.ip_network(obj.entry.data["network"]): raise ValueError("Invalid device address")
+            key=msg["parameter"]
+            session=async_get_clientsession(hass)
+            async def query(command):
+                async with session.get(f"http://{ip}/cm",params={"cmnd":command},timeout=5,allow_redirects=False) as response:
+                    response.raise_for_status()
+                    return await response.json(content_type=None)
+            identity=await query("Status 5")
+            mac=re.sub("[^0-9A-F]","",str(identity.get("StatusNET",{}).get("Mac","")).upper())
+            if mac!=msg["mac"]: raise ValueError("Device identity mismatch")
+            before=(await query(key)).get(key)
+            if before is None: raise ValueError("Parameter unavailable")
+            if "value" in msg:
+                value=msg["value"]
+                lo,hi=CONFIG_RANGES[key]
+                if not msg["confirm"] or not lo<=value<=hi or (key=="TelePeriod" and 0<value<10): raise ValueError("Invalid value or missing confirmation")
+                if msg["mac"] in obj.backups.critical or obj.backups.busy or obj.ota.busy: raise ValueError("Protected device or operation in progress")
+                await query(f"{key} {value}")
+                after=(await query(key)).get(key)
+                if str(after)!=str(value): raise ValueError("Write verification failed; read device again")
+            else: after=before
+            connection.send_result(msg["id"],{"parameter":key,"value":after,"previous":before})
+    except Exception as err:
+        connection.send_error(msg["id"],"configuration_error",str(err))
