@@ -1,7 +1,7 @@
 name: Publish HACS pre-release
 on:
   push:
-    branches: [main, ui44-compact]
+    branches: [fix/shared-design-system-dialogs-rc14]
     paths:
       - 'custom_components/tasmota_control_center/manifest.json'
       - '.github/workflows/publish-prerelease.yml'
@@ -53,7 +53,7 @@ jobs:
         with:
           category: integration
   publish:
-    if: github.ref_name == 'ui44-compact'
+    if: github.ref_name == 'fix/shared-design-system-dialogs-rc14'
     needs: validate
     runs-on: ubuntu-latest
     permissions:
@@ -71,6 +71,7 @@ jobs:
           set -euo pipefail
           version=$(jq -er '.version' custom_components/tasmota_control_center/manifest.json)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]
+          [[ "$version" == "1.0.0-rc.15" ]]
           tag="v$version"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release already exists; no changes made."
