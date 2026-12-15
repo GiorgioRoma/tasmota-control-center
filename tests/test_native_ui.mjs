@@ -22,6 +22,6 @@ const frontendDir=new URL('../custom_components/tasmota_control_center/frontend/
 for(const name of readdirSync(frontendDir)){
  if(!name.endsWith('.js'))continue;
  const code=readFileSync(new URL(name,frontendDir),'utf8');
- assert.doesNotMatch(code,/(?<![\\w$.])(?:window\\.)?(?:alert|confirm|prompt)\\s*\\(/,`Native browser popup API found in ${name}`);
+ assert.doesNotMatch(code,/(?<![\w$.])(?:window\.)?(?:alert|confirm|prompt)\s*\(/,`Native browser popup API found in ${name}`);
 }
 console.log('PASS: no native alert/confirm/prompt APIs in frontend');
