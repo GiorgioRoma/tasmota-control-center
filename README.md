@@ -2,9 +2,25 @@
 
 ![Tasmota Control Center](https://raw.githubusercontent.com/GiorgioRoma/tasmota-control-center/main/custom_components/tasmota_control_center/brand/icon.png)
 
-Home Assistant custom integration · **1.0.0-rc.15 development candidate** · Shared UI 4.11.0 · MIT
+Home Assistant custom integration · **1.0.0-rc.16 development candidate** · Shared UI 4.11.0 · MIT
 
 Discover and monitor Tasmota devices over local HTTP and optional MQTT; manage verified configuration backups and review firmware updates.
+
+## Funzionalità / Features
+
+| Sezione | Funzionalità |
+|---|---|
+| Panoramica | Inventario locale, online/offline, segnale debole, dispositivi protetti |
+| Dispositivi | Ricerca, filtri, ordinamento, raggruppamento per area, lista e schede, selezione multipla, dettaglio hardware e rete |
+| Discovery | Scansione HTTP privata IPv4, aggiornamento dispositivi conosciuti, pianificazione, MQTT opzionale |
+| MQTT | Monitor connessione e telemetria, diagnostica e indicatori distinti da HTTP |
+| Wi-Fi | RSSI, storico segnale, filtri SSID e access point |
+| Configurazioni | Lettura individuale e collettiva, confronto per parametro, scrittura con conferma e rilettura; 26 comandi in allowlist, secondo firmware |
+| Storico configurazioni (RC16) | Registro persistente di 500 operazioni, esito e ripristino condizionato al valore corrente |
+| Backup | Riepilogo centralizzato, backup singolo e multiplo, pianificazione, conservazione, storico, verifica SHA-256, esportazione ZIP |
+| Ripristino backup | Controlli compatibilità e identità, conferma esplicita, dispositivi compatibili |
+| Firmware | Verifica aggiornamenti, anteprima OTA, backup preventivo, protezione dispositivi critici |
+| Interfaccia | Tema Home Assistant, desktop e mobile, dialog condivisi, accesso amministratore |
 
 ## Install / Installazione
 
@@ -21,6 +37,10 @@ For upgrades do not delete the existing entry. / Per aggiornare non eliminare la
 Minimum declared Core version: 2026.10.4. This is a pre-release, not a guarantee of compatibility with all later versions. The panel requires administrator access.
 
 HTTP discovery requires a reachable private IPv4 network (maximum 1024 addresses). MQTT is optional. Restore uses decode-config 16.0.0.0 and requires compatible hardware and firmware. Test restore and OTA only on a noncritical device.
+
+## Screenshot / Dashboard gallery
+
+Le immagini della versione stabile saranno acquisite dalla dashboard effettiva con dati dimostrativi o anonimizzati. / Stable-release screenshots will use the actual dashboard with demo or anonymized data.
 
 ## Documentation / Documentazione
 
