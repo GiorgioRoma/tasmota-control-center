@@ -25,3 +25,13 @@ for(const name of readdirSync(frontendDir)){
  assert.doesNotMatch(code,/(?<![\w$.])(?:window\.)?(?:alert|confirm|prompt)\s*\(/,`Native browser popup API found in ${name}`);
 }
 console.log('PASS: no native alert/confirm/prompt APIs in frontend');
+
+const panel=readFileSync(new URL('../custom_components/tasmota_control_center/frontend/panel.js',import.meta.url),'utf8');
+assert.match(panel,/mainTabs\(t\)[\s\S]*?\['backups','Backup dispositivi'\]/);
+assert.match(panel,/backupOverview\(\)/);
+assert.match(panel,/id="backupAll"/);
+assert.match(panel,/data-backup-run=/);
+assert.match(panel,/data-backup-verify=/);
+assert.doesNotMatch(panel,/<th>Seleziona<\/th><th>Dispositivo<\/th><th>Area<\/th>/);
+console.log('PASS: dedicated backup overview, per-device actions, and area-free configuration table');
+
