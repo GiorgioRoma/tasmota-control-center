@@ -292,7 +292,7 @@ def normalize_configuration(key, raw):
             return int(match.group(1))
     return None
 
-@websocket_api.websocket_command({"type": DOMAIN+"/configuration", vol.Required("mac"):str, vol.Required("parameter"):vol.In(list(CONFIG_RANGES)), vol.Optional("value"):vol.All(int,vol.Range(min=0,max=32000)), vol.Optional("confirm",default=False):bool})
+@websocket_api.websocket_command({"type": DOMAIN+"/configuration", vol.Required("mac"):str, vol.Required("parameter"):vol.In(list(CONFIG_RANGES)), vol.Optional("value"):vol.All(int,vol.Range(min=0,max=64900)), vol.Optional("confirm",default=False):bool})
 @websocket_api.async_response
 async def configuration(hass,connection,msg):
     if not connection.user.is_admin:
