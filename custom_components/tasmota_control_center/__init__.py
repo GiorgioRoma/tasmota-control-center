@@ -275,6 +275,20 @@ async def discovery_settings(hass,connection,msg):
 
 CONFIG_RANGES = {"TelePeriod": (0,3600), "PowerOnState": (0,5), "PowerRetain": (0,1), "SensorRetain": (0,1), "MqttRetry": (10,32000), "Sleep": (0,250), "LedState": (0,8), "SaveData": (0,3600)}
 
+def normalize_configuration(key, raw):
+    if isinstance(raw, bool):
+        return int(raw) if key in ("PowerRetain", "SensorRetain") else None
+    if isinstance(raw, int):
+        return raw
+    if isinstance(raw, str):
+        value = raw.strip().upper()
+        if key in ("PowerRetain", "SensorRetain") and value in ("ON", "OFF"):
+            return int(value == "ON")
+        match = re.fullmatch(r"(\d+)(?:\s*\((?:MS|S|SEC|SECONDS)\))?", value)
+        if match:
+            return int(match.group(1))
+    return None
+
 @websocket_api.websocket_command({"type": DOMAIN+"/configuration", vol.Required("mac"):str, vol.Required("parameter"):vol.In(list(CONFIG_RANGES)), vol.Optional("value"):int, vol.Optional("confirm",default=False):bool})
 @websocket_api.async_response
 async def configuration(hass,connection,msg):
@@ -299,14 +313,15 @@ async def configuration(hass,connection,msg):
             before=(await query(key)).get(key)
             if before is None: raise ValueError("Parameter unavailable")
             if "value" in msg:
+                if normalize_configuration(key, before) is None: raise ValueError("Unsupported parameter format")
                 value=msg["value"]
                 lo,hi=CONFIG_RANGES[key]
                 if not msg["confirm"] or not lo<=value<=hi or (key=="TelePeriod" and 0<value<10): raise ValueError("Invalid value or missing confirmation")
                 if msg["mac"] in obj.backups.critical or obj.backups.busy or obj.ota.busy: raise ValueError("Protected device or operation in progress")
                 await query(f"{key} {value}")
                 after=(await query(key)).get(key)
-                if str(after)!=str(value): raise ValueError("Write verification failed; read device again")
+                if normalize_configuration(key, after)!=value: raise ValueError("Write verification failed; read device again")
             else: after=before
-            connection.send_result(msg["id"],{"parameter":key,"value":after,"previous":before})
+            connection.send_result(msg["id"],{"parameter":key,"value":after,"previous":before,"normalized":normalize_configuration(key, after)})
     except Exception as err:
         connection.send_error(msg["id"],"configuration_error",str(err))
