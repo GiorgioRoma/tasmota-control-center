@@ -1,3 +1,11 @@
+## 1.0.0-rc.14 (development candidate; not published)
+
+- Centralized Tasmota configuration inventory with per-parameter read, comparison and bulk apply.
+- Automatic parameter reads on opening the detail configuration tab and when selecting a fleet parameter.
+- ON/OFF controls for retain parameters; per-device serialized writes, LAN/MAC validation, protected-device and operation guards, and post-write verification.
+- Desktop and mobile regression review remains pending; no release tag created.
+- Shared UI 4.11.0.
+
 ## 1.0.0-rc.5
 
 - Mobile inventory diagnostics, firmware availability filters, compact controls and unpaginated inventory.
