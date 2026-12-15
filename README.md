@@ -32,6 +32,19 @@ Discover and monitor Tasmota devices over local HTTP and optional MQTT; manage v
 
 For upgrades do not delete the existing entry. / Per aggiornare non eliminare la configurazione esistente.
 
+## Dependencies / Dipendenze
+
+| Dependency | Requirement |
+|---|---|
+| Home Assistant Core | Declared minimum 2026.10.4; runtime compatibility must be tested separately |
+| frontend, http, panel_custom, network | Built-in HA dependencies |
+| MQTT | Optional; required for MQTT monitoring features, with a configured broker |
+| decode-config==16.0.0.0 | Python requirement installed automatically by Home Assistant |
+| Tasmota devices | Reachable on the configured private IPv4 LAN |
+| HACS | Recommended installation/update method; not a runtime dependency |
+
+No separate official Tasmota integration is required for basic HTTP discovery. HA-specific device actions depend on the relevant registered integration. No separate Control Center Suite installation is required.
+
 ## Compatibility / Compatibilità
 
 Minimum declared Core version: 2026.10.4. This is a pre-release, not a guarantee of compatibility with all later versions. The panel requires administrator access.
