@@ -1,3 +1,11 @@
+## 1.0.0-rc.16
+
+- Five responsive backup summary metrics.
+- Persistent configuration journal (last 500 operations), verified writes and guarded parameter restore.
+- Shared confirmation dialogs.
+- Expanded public feature and dependency documentation.
+- Candidate for hardware testing; not a stable release.
+
 ## 1.0.0-rc.14 (development candidate; not published)
 
 - Centralized Tasmota configuration inventory with per-parameter read, comparison and bulk apply.
