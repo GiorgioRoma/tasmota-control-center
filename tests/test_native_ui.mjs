@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
 const src=readFileSync(new URL('../custom_components/tasmota_control_center/frontend/cc-lit-runtime.js',import.meta.url),'utf8');
 const registry=new Set();
@@ -17,3 +17,11 @@ vm.runInContext('this.dialog=()=>nativeHtml`<cc-ha-dialog id="detail">Test</cc-h
 assert.match(context.dialog().strings.join(''),/<dialog data-cc-fallback="ha-dialog" id="detail">/);
 registry.add('ha-dialog');assert.match(context.dialog().strings.join(''),/<ha-dialog id="detail">/);
 console.log('PASS: native detail dialog and fallback');
+
+const frontendDir=new URL('../custom_components/tasmota_control_center/frontend/',import.meta.url);
+for(const name of readdirSync(frontendDir)){
+ if(!name.endsWith('.js'))continue;
+ const code=readFileSync(new URL(name,frontendDir),'utf8');
+ assert.doesNotMatch(code,/(?<![\\w$.])(?:window\\.)?(?:alert|confirm|prompt)\\s*\\(/,`Native browser popup API found in ${name}`);
+}
+console.log('PASS: no native alert/confirm/prompt APIs in frontend');
