@@ -106,7 +106,7 @@ class TCCPanel extends LitElement {
      <div><h2>Backup dispositivi</h2><p class="cc-caption">Situazione dei backup Tasmota di tutti i dispositivi conosciuti. I dati sono aggiornati dal registro locale dell’integrazione.</p></div>
      <div class="backupactions">
       <button id="backupAll" ?disabled=${busy||!this.admin||!devices.length}>Esegui backup di tutti</button>
-      <button id="cancelQueued" ?disabled=${!queued||busy||!this.admin}>Annulla operazioni in coda</button>
+      <button id="cancelQueued" ?disabled=${!queued||this.ota?.busy||this.operation||this.detailBusy||!this.admin}>Annulla operazioni in coda</button>
       <button id="refreshBackups" ?disabled=${Boolean(this.operation||this.detailBusy)}>Aggiorna</button>
      </div>
     </div>
