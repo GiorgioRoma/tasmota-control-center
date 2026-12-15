@@ -289,39 +289,68 @@ def normalize_configuration(key, raw):
             return int(match.group(1))
     return None
 
-@websocket_api.websocket_command({"type": DOMAIN+"/configuration", vol.Required("mac"):str, vol.Required("parameter"):vol.In(list(CONFIG_RANGES)), vol.Optional("value"):int, vol.Optional("confirm",default=False):bool})
+@websocket_api.websocket_command({"type": DOMAIN+"/configuration", vol.Required("mac"):str, vol.Required("parameter"):vol.In(list(CONFIG_RANGES)), vol.Optional("value"):vol.All(int,vol.Range(min=0,max=32000)), vol.Optional("confirm",default=False):bool})
 @websocket_api.async_response
 async def configuration(hass,connection,msg):
     if not connection.user.is_admin:
         return connection.send_error(msg["id"],"unauthorized","Admin required")
     obj=hass.data.get(DOMAIN)
     try:
-        if not obj or obj.closing: raise ValueError("Integration unavailable")
-        async with obj.lock:
-            d=obj.devices[msg["mac"]]
-            ip=ipaddress.ip_address(d["ip"])
-            if ip.version!=4 or ip not in ipaddress.ip_network(obj.entry.data["network"]): raise ValueError("Invalid device address")
-            key=msg["parameter"]
+        if not obj or obj.closing:
+            raise ValueError("Integration unavailable")
+        mac=re.sub(r"[^0-9A-F]","",msg["mac"].upper())
+        if not re.fullmatch(r"[0-9A-F]{12}",mac):
+            raise ValueError("Invalid MAC address")
+        d=obj.devices.get(mac)
+        if not d:
+            raise ValueError("Device not found in the current inventory")
+        if not d.get("online"):
+            raise ValueError("Device offline; configuration is read-only until it responds")
+        if obj.backups.busy or obj.ota.busy:
+            raise ValueError("A backup or firmware operation is in progress")
+        ip=ipaddress.ip_address(d["ip"])
+        network=ipaddress.ip_network(obj.entry.data["network"],strict=False)
+        if ip.version!=4 or ip not in network:
+            raise ValueError("Device address outside configured LAN")
+        key=msg["parameter"]
+        locks=getattr(obj,"_configuration_locks",None)
+        if locks is None:
+            locks={};obj._configuration_locks=locks
+        lock=locks.setdefault(mac,asyncio.Lock())
+        async with lock:
             session=async_get_clientsession(hass)
             async def query(command):
                 async with session.get(f"http://{ip}/cm",params={"cmnd":command},timeout=5,allow_redirects=False) as response:
-                    response.raise_for_status()
-                    return await response.json(content_type=None)
+                    if response.status!=200:
+                        raise ValueError(f"Tasmota HTTP status {response.status}")
+                    payload=await response.json(content_type=None)
+                    if not isinstance(payload,dict):
+                        raise ValueError("Unexpected Tasmota response")
+                    return payload
             identity=await query("Status 5")
-            mac=re.sub("[^0-9A-F]","",str(identity.get("StatusNET",{}).get("Mac","")).upper())
-            if mac!=msg["mac"]: raise ValueError("Device identity mismatch")
+            returned_mac=re.sub(r"[^0-9A-F]","",str(identity.get("StatusNET",{}).get("Mac","")).upper())
+            if returned_mac!=mac:
+                raise ValueError("Device identity mismatch")
             before=(await query(key)).get(key)
-            if before is None: raise ValueError("Parameter unavailable")
+            if before is None:
+                raise ValueError(f"Parameter {key} not returned by this firmware")
             if "value" in msg:
-                if normalize_configuration(key, before) is None: raise ValueError("Unsupported parameter format")
+                if normalize_configuration(key,before) is None:
+                    raise ValueError("Unsupported current parameter format; write blocked")
                 value=msg["value"]
                 lo,hi=CONFIG_RANGES[key]
-                if not msg["confirm"] or not lo<=value<=hi or (key=="TelePeriod" and 0<value<10): raise ValueError("Invalid value or missing confirmation")
-                if msg["mac"] in obj.backups.critical or obj.backups.busy or obj.ota.busy: raise ValueError("Protected device or operation in progress")
+                if not msg["confirm"] or not lo<=value<=hi or (key=="TelePeriod" and 0<value<10):
+                    raise ValueError("Invalid value or explicit confirmation missing")
+                if mac in obj.backups.critical:
+                    raise ValueError("Protected device: configuration is read-only")
+                if obj.backups.busy or obj.ota.busy:
+                    raise ValueError("A backup or firmware operation started; write cancelled")
                 await query(f"{key} {value}")
                 after=(await query(key)).get(key)
-                if normalize_configuration(key, after)!=value: raise ValueError("Write verification failed; read device again")
-            else: after=before
-            connection.send_result(msg["id"],{"parameter":key,"value":after,"previous":before,"normalized":normalize_configuration(key, after)})
+                if normalize_configuration(key,after)!=value:
+                    raise ValueError("Write verification failed; device returned a different value")
+            else:
+                after=before
+            connection.send_result(msg["id"],{"mac":mac,"parameter":key,"value":after,"previous":before,"normalized":normalize_configuration(key,after),"writable":mac not in obj.backups.critical})
     except Exception as err:
         connection.send_error(msg["id"],"configuration_error",str(err))
