@@ -276,7 +276,7 @@ async def discovery_settings(hass,connection,msg):
 CONFIG_RANGES = {"TelePeriod": (0,3600), "PowerOnState": (0,5), "PowerRetain": (0,1), "SensorRetain": (0,1), "MqttRetry": (10,32000), "Sleep": (0,250), "LedState": (0,8), "SaveData": (0,3600)}
 CONFIG_RANGES.update({f"PulseTime{i}": (0, 64900) for i in range(1, 9)})
 CONFIG_RANGES.update({f"SwitchMode{i}": (0, 16) for i in range(1, 9)})
-CONFIG_RANGES.update({"PowerDelta": (0, 32000), "PowerHigh": (0, 32000), "PowerLow": (0, 32000), "CurrentHigh": (0, 32000), "CurrentLow": (0, 32000), "VoltageHigh": (0, 32000), "VoltageLow": (0, 32000), "SwitchDebounce": (40, 1000)})
+CONFIG_RANGES.update({"PowerDelta": (0, 32000), "SwitchDebounce": (40, 1000)})
 
 def normalize_configuration(key, raw):
     if isinstance(raw, bool):
