@@ -55,6 +55,10 @@ HTTP discovery requires a reachable private IPv4 network (maximum 1024 addresses
 
 Le immagini della versione stabile saranno acquisite dalla dashboard effettiva con dati dimostrativi o anonimizzati. / Stable-release screenshots will use the actual dashboard with demo or anonymized data.
 
+## Control Center Suite
+
+Installazione indipendente: [Zigbee Control Center](https://github.com/GiorgioRoma/zigbee-control-center).
+
 ## Documentation / Documentazione
 
 - [Guida utente / User guide](docs/USER_GUIDE.md)
