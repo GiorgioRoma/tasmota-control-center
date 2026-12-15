@@ -1,4 +1,4 @@
-import asyncio, ipaddress, time, re
+import asyncio, ipaddress, time, re, uuid
 from pathlib import Path
 from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
@@ -161,7 +161,7 @@ async def async_setup_entry(hass,entry):
     hass.data[DOMAIN]=obj
     if not hass.data.get(DOMAIN+'_registered'):
         await hass.http.async_register_static_paths([StaticPathConfig('/tcc-assets-v10015/panel.js',str(Path(__file__).parent/'frontend'/'panel.js'),False), StaticPathConfig('/tcc-assets-v10015/cc-ui.js',str(Path(__file__).parent/'frontend'/'cc-ui.js'),False), StaticPathConfig('/tcc-assets-v10015/cc-lit-runtime.js',str(Path(__file__).parent/'frontend'/'cc-lit-runtime.js'),False), StaticPathConfig('/tcc-assets-v10015/cc-lit-advanced.js',str(Path(__file__).parent/'frontend'/'cc-lit-advanced.js'),False)])
-        websocket_api.async_register_command(hass,configuration); websocket_api.async_register_command(hass,discovery_settings); websocket_api.async_register_command(hass,diagnostics); websocket_api.async_register_command(hass,inventory); websocket_api.async_register_command(hass,scan); websocket_api.async_register_command(hass,backup); websocket_api.async_register_command(hass,ota); hass.data[DOMAIN+'_registered']=True
+        websocket_api.async_register_command(hass,configuration); websocket_api.async_register_command(hass,configuration_history); websocket_api.async_register_command(hass,discovery_settings); websocket_api.async_register_command(hass,diagnostics); websocket_api.async_register_command(hass,inventory); websocket_api.async_register_command(hass,scan); websocket_api.async_register_command(hass,backup); websocket_api.async_register_command(hass,ota); hass.data[DOMAIN+'_registered']=True
     await panel_custom.async_register_panel(hass, frontend_url_path=DOMAIN, webcomponent_name='tcc-panel-v10015', sidebar_title='Tasmota Control Center', sidebar_icon='mdi:chip', module_url='/tcc-assets-v10015/panel.js', require_admin=True)
     entry.async_on_unload(async_track_time_interval(hass,obj.tick_discovery,timedelta(seconds=30)))
     entry.async_on_unload(async_track_time_interval(hass,obj.diagnostics.sample,timedelta(minutes=5)))
@@ -273,6 +273,38 @@ async def discovery_settings(hass,connection,msg):
     obj.discovery=settings
     connection.send_result(msg['id'],obj.discovery)
 
+class ConfigurationJournal:
+    """Bounded persistent journal; pending entries survive interrupted writes."""
+    def __init__(self, hass):
+        self.store = Store(hass, 1, DOMAIN + ".configuration_history", private=True)
+        self.lock = asyncio.Lock()
+
+    async def list(self):
+        async with self.lock:
+            return (await self.store.async_load() or {}).get("records", [])
+
+    async def put(self, record):
+        async with self.lock:
+            rows = (await self.store.async_load() or {}).get("records", [])
+            rows = [r for r in rows if r["id"] != record["id"]]
+            await self.store.async_save({"records": [dict(record), *rows][:500]})
+
+
+def configuration_journal(hass):
+    key = DOMAIN + "_configuration_journal"
+    if key not in hass.data:
+        hass.data[key] = ConfigurationJournal(hass)
+    return hass.data[key]
+
+
+@websocket_api.websocket_command({"type": DOMAIN+"/configuration_history"})
+@websocket_api.async_response
+async def configuration_history(hass, connection, msg):
+    if not connection.user.is_admin:
+        return connection.send_error(msg["id"], "unauthorized", "Admin required")
+    connection.send_result(msg["id"], await configuration_journal(hass).list())
+
+
 CONFIG_RANGES = {"TelePeriod": (0,3600), "PowerOnState": (0,5), "PowerRetain": (0,1), "SensorRetain": (0,1), "MqttRetry": (10,32000), "Sleep": (0,250), "LedState": (0,8), "SaveData": (0,3600)}
 CONFIG_RANGES.update({f"PulseTime{i}": (0, 64900) for i in range(1, 9)})
 CONFIG_RANGES.update({f"SwitchMode{i}": (0, 16) for i in range(1, 9)})
@@ -292,12 +324,14 @@ def normalize_configuration(key, raw):
             return int(match.group(1))
     return None
 
-@websocket_api.websocket_command({"type": DOMAIN+"/configuration", vol.Required("mac"):str, vol.Required("parameter"):vol.In(list(CONFIG_RANGES)), vol.Optional("value"):vol.All(int,vol.Range(min=0,max=64900)), vol.Optional("confirm",default=False):bool})
+@websocket_api.websocket_command({"type": DOMAIN+"/configuration", vol.Required("mac"):str, vol.Required("parameter"):vol.In(list(CONFIG_RANGES)), vol.Optional("value"):vol.All(int,vol.Range(min=0,max=64900)), vol.Optional("confirm",default=False):bool, vol.Optional("restore_id"):str})
 @websocket_api.async_response
 async def configuration(hass,connection,msg):
     if not connection.user.is_admin:
         return connection.send_error(msg["id"],"unauthorized","Admin required")
     obj=hass.data.get(DOMAIN)
+    event=None
+    journal=configuration_journal(hass)
     try:
         if not obj or obj.closing:
             raise ValueError("Integration unavailable")
@@ -348,12 +382,28 @@ async def configuration(hass,connection,msg):
                     raise ValueError("Protected device: configuration is read-only")
                 if obj.backups.busy or obj.ota.busy:
                     raise ValueError("A backup or firmware operation started; write cancelled")
+                restore_id=msg.get("restore_id")
+                if restore_id:
+                    source=next((x for x in await journal.list() if x["id"]==restore_id),None)
+                    if not source or source["status"]!="verified" or source["mac"]!=mac or source["parameter"]!=key or source["before"]!=value or source["after"]!=normalize_configuration(key,before):
+                        raise ValueError("Restore refused: current value differs from recorded value or record is invalid")
+                event=dict(id=uuid.uuid4().hex,time=time.time(),mac=mac,name=d.get("name",mac),parameter=key,before=normalize_configuration(key,before),requested=value,after=None,status="pending",restore_id=restore_id)
+                await journal.put(event)
                 await query(f"{key} {value}")
                 after=(await query(key)).get(key)
-                if normalize_configuration(key,after)!=value:
+                event["after"]=normalize_configuration(key,after)
+                if event["after"]!=value:
                     raise ValueError("Write verification failed; device returned a different value")
+                event["status"]="verified"
+                await journal.put(event)
             else:
                 after=before
             connection.send_result(msg["id"],{"mac":mac,"parameter":key,"value":after,"previous":before,"normalized":normalize_configuration(key,after),"writable":mac not in obj.backups.critical})
     except Exception as err:
+        if event is not None:
+            event["status"]="unconfirmed"
+            try:
+                await journal.put(event)
+            except Exception:
+                _LOGGER.exception("Unable to persist configuration outcome")
         connection.send_error(msg["id"],"configuration_error",str(err))
