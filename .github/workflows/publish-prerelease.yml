@@ -1,7 +1,7 @@
 name: Publish HACS pre-release
 on:
   push:
-    branches: [main]
+    branches: [main, ui44-compact]
     paths:
       - 'custom_components/tasmota_control_center/manifest.json'
       - '.github/workflows/publish-prerelease.yml'
@@ -53,6 +53,7 @@ jobs:
         with:
           category: integration
   publish:
+    if: github.ref_name == 'ui44-compact'
     needs: validate
     runs-on: ubuntu-latest
     permissions:
