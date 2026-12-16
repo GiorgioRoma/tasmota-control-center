@@ -374,3 +374,51 @@ export const polish42Css = `
 .z-alerts .cc-card{gap:2px 6px!important}
 }
 `;
+
+export const maintenanceCss = `
+.cc-maintenance{display:block;min-width:0;margin:12px 0}
+.cc-maintenance h2{margin:0 0 8px;font-size:18px;line-height:1.35}
+.cc-maintenance h3{margin:18px 0 8px;font-size:15px}
+.cc-maintenance p{line-height:1.5;overflow-wrap:anywhere}
+.cc-maintenance .cc-maint-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.cc-maintenance .cc-maint-actions button{min-height:44px;font:inherit;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:8px;padding:8px 12px;cursor:pointer}
+.cc-maintenance button:disabled{opacity:.5;cursor:default}
+.cc-maintenance .cc-maint-actions button:focus-visible,.cc-maintenance input:focus-visible{outline:2px solid var(--primary-color);outline-offset:3px}
+.cc-maintenance .cc-maint-setting{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:8px 0;border-bottom:1px solid var(--divider-color)}
+.cc-maintenance .cc-maint-setting label{display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer}
+.cc-maintenance input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--primary-color)}
+.cc-maintenance .cc-maint-list{display:grid;gap:6px;max-height:420px;overflow:auto;overscroll-behavior:contain}
+.cc-maintenance .cc-maint-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px;border:1px solid var(--divider-color);border-radius:8px;min-width:0}
+.cc-maintenance .cc-maint-row>span{min-width:0;overflow-wrap:anywhere}
+.cc-maintenance .cc-maint-row>strong,.cc-maintenance .cc-maint-status{font-variant-numeric:tabular-nums;flex:none}
+.cc-maintenance .cc-maint-status{font-size:12px;color:var(--secondary-text-color)}
+.cc-maintenance .cc-maint-row small{display:block;color:var(--secondary-text-color);margin-top:4px}
+.cc-maintenance .cc-maint-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.cc-maintenance .cc-maint-metric{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:12px;border:1px solid var(--divider-color);border-radius:10px;min-width:0}
+.cc-maintenance .cc-maint-metric strong{font-size:24px;font-variant-numeric:tabular-nums}
+.cc-maintenance .cc-maint-metric span{font-size:13px;color:var(--secondary-text-color);overflow-wrap:anywhere}
+@media(max-width:600px){
+.cc-maintenance .cc-maint-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cc-maintenance .cc-maint-actions>*{flex:1 1 130px}
+.cc-maintenance .cc-maint-row{gap:8px;padding:8px}
+.cc-maintenance .cc-maint-list{max-height:360px}
+}
+`;
+
+const maintenanceLabels={
+ it:{title:'Monitoraggio anomalie',description:'Controlli ogni 5 minuti, con conferma dopo due rilevazioni consecutive. Le notifiche restano in Home Assistant.',refresh:'Aggiorna',enabled:'Monitoraggio automatico',notify:'Notifiche Home Assistant',last:'Ultimo controllo',never:'Non ancora eseguito',error:'Errore acquisizione',active:'Anomalie attive',empty:'Nessuna anomalia registrata.',history:'Registro anomalie',opened:'Rilevata',resolved:'Risolta',load:'Acquisizione dello stato…',disabled:'Monitoraggio disattivato. I dati precedenti sono conservati.',offline:'Dispositivi offline',weak_wifi:'Segnale Wi-Fi debole',backup_failed:'Backup falliti',firmware_error:'Errori firmware',zha_unavailable_entities:'Dispositivi con entità ZHA non disponibili',battery_low:'Batterie basse',scan_failed:'Scansione fallita',configuration_unconfirmed:'Configurazioni non confermate'},
+ en:{title:'Anomaly monitoring',description:'Checks every 5 minutes, confirmed after two consecutive observations. Notifications remain in Home Assistant.',refresh:'Refresh',enabled:'Automatic monitoring',notify:'Home Assistant notifications',last:'Last check',never:'Not checked yet',error:'Collection error',active:'Active anomalies',empty:'No recorded anomalies.',history:'Anomaly history',opened:'Detected',resolved:'Resolved',load:'Loading status…',disabled:'Monitoring is disabled. Previous data is retained.',offline:'Offline devices',weak_wifi:'Weak Wi-Fi signal',backup_failed:'Failed backups',firmware_error:'Firmware errors',zha_unavailable_entities:'Devices with unavailable ZHA entities',battery_low:'Low batteries',scan_failed:'Failed scan',configuration_unconfirmed:'Unconfirmed configurations'}
+};
+export function maintenanceText(language){return maintenanceLabels[language==='it'?'it':'en'];}
+export function maintenanceAnomalies({state:a,error,busy=false,language,refresh,configure}){
+ const t=maintenanceText(language);
+ const rows=(a?.records||[]).slice().reverse();
+ const format=v=>v?new Date(v*1000).toLocaleString(language||undefined):t.never;
+ return html`<section class="cc-maintenance"><h2>${t.title}</h2><p>${t.description}</p><div class="cc-maint-actions"><button ?disabled=${busy} @click=${refresh}>${t.refresh}</button></div>
+ ${error?html`<p role="alert" class="bad">${error}</p>`:nothing}
+ ${a?html`<div class="cc-maint-setting"><label><input type="checkbox" .checked=${a.enabled} ?disabled=${busy} @change=${ev=>configure({enabled:ev.target.checked})}> ${t.enabled}</label></div>
+ <div class="cc-maint-setting"><label><input type="checkbox" .checked=${a.notify} ?disabled=${busy||!a.enabled} @change=${ev=>configure({notify:ev.target.checked})}> ${t.notify}</label></div>
+ <p role="status">${t.last}: ${format(a.last_check)} ${a.error?'· '+t.error:''}</p>${!a.enabled?html`<p>${t.disabled}</p>`:nothing}
+ <h3>${t.active}</h3><div class="cc-maint-list">${Object.entries(a.active||{}).length?Object.entries(a.active).map(([k,v])=>html`<div class="cc-maint-row"><span>${t[k]||k}</span><strong>${v}</strong></div>`):html`<p>${t.empty}</p>`}</div>
+ <h3>${t.history}</h3><div class="cc-maint-list">${rows.map(r=>html`<div class="cc-maint-row"><span>${t[r.code]||r.code}<small>${format(r.time)}</small></span><span class="cc-maint-status">${t[r.state]||r.state} · ${r.count}</span></div>`)}</div>`:html`<p role="status">${t.load}</p>`}</section>`;
+}
