@@ -2,7 +2,7 @@
 
 ![Tasmota Control Center](https://raw.githubusercontent.com/GiorgioRoma/tasmota-control-center/main/custom_components/tasmota_control_center/brand/icon.png)
 
-Home Assistant custom integration · **1.0.0-rc.16 development candidate** · Shared UI 4.11.0 · MIT
+Home Assistant custom integration · **1.0.0-rc.17 final release candidate** · Shared UI 4.11.0 · MIT
 
 Discover and monitor Tasmota devices over local HTTP and optional MQTT; manage verified configuration backups and review firmware updates.
 
