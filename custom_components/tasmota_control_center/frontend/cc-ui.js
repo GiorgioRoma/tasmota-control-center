@@ -1,3 +1,4 @@
+import {nothing} from './cc-lit-runtime.js';
 import {html} from './cc-lit-runtime.js';
 /** Shared Control Center UI 3.0.0. Includes bundled Lit; no CDN. */
 export const UI_VERSION = '4.11.0';
