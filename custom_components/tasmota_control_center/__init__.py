@@ -10,6 +10,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from datetime import timedelta
 from .mqtt_monitor import Monitor, update_wifi
 from .diagnostics import Diagnostics
+from .anomaly_monitor import AnomalyMonitor
 import logging
 import voluptuous as vol
 from .backup_manager import BackupManager
@@ -154,15 +155,50 @@ async def scan(hass,connection,msg):
     if obj.scanning or obj.lock.locked(): return connection.send_error(msg['id'],'scan_busy','Scansione già in corso')
     obj.entry.async_create_background_task(hass, obj.scan(), "tcc_manual_discovery")
     connection.send_result(msg['id'])
+async def collect_anomalies(obj):
+    if obj.closing or obj.scanning or not obj.last_full:
+        return None
+    devices=list(obj.devices.values())
+    journal=await configuration_journal(obj.hass).list()
+    backup=obj.backups.summary()
+    ota=obj.ota.summary()
+    return {
+        "offline":sum(d.get("online") is False for d in devices),
+        "weak_wifi":sum(d.get("online") is True and isinstance(d.get("dbm"),(int,float)) and d["dbm"]<obj.backups.threshold for d in devices),
+        "backup_failed":sum(r.get("ok") is False for r in backup.get("report",[])),
+        "firmware_error":sum(r.get("state")=="error" for r in ota.get("rows",[])),
+        "configuration_unconfirmed":sum(r.get("status")=="unconfirmed" and time.time()-r.get("time",0)<86400 for r in journal),
+    }
+
+
+@websocket_api.websocket_command({"type":DOMAIN+"/anomalies",vol.Optional("enabled"):bool,vol.Optional("notify"):bool})
+@websocket_api.async_response
+async def anomalies(hass,connection,msg):
+    if not connection.user.is_admin:
+        return connection.send_error(msg["id"],"unauthorized","Admin required")
+    obj=hass.data.get(DOMAIN)
+    if not obj or obj.closing:
+        return connection.send_error(msg["id"],"unavailable","Integration unavailable")
+    try:
+        monitor=obj.anomalies
+        if "enabled" in msg or "notify" in msg:
+            await monitor.configure(msg.get("enabled",monitor.enabled),msg.get("notify",monitor.notify))
+        connection.send_result(msg["id"],monitor.snapshot())
+    except Exception as exc:
+        connection.send_error(msg["id"],"anomaly_error",str(exc))
+
+
 async def async_setup_entry(hass,entry):
     obj=Inventory(hass,entry); obj.devices=await obj.store.async_load() or {}; obj.discovery.update(await obj.discovery_store.async_load() or {}); await obj.backups.load(); await obj.ota.load(); await obj.diagnostics.load();
     for d in obj.devices.values():
         d.pop("mqtt_sensor_payload", None); d.pop("mqtt_count", None); d.pop("mqtt_seen", None); d.pop("mqtt_online", None); d.pop("mqtt_retained_count", None); d.pop("mqtt_last_topic", None); d.pop("mqtt_last_interval", None); d.pop("mqtt_sensor_seen", None); d.pop("mqtt_sensor_interval", None); d.pop("mqtt_first_seen", None)
+    obj.anomalies=AnomalyMonitor(hass,DOMAIN,lambda:collect_anomalies(obj)); await obj.anomalies.load()
     hass.data[DOMAIN]=obj
     if not hass.data.get(DOMAIN+'_registered'):
-        await hass.http.async_register_static_paths([StaticPathConfig('/tcc-assets-v10016/panel.js',str(Path(__file__).parent/'frontend'/'panel.js'),False), StaticPathConfig('/tcc-assets-v10016/cc-ui.js',str(Path(__file__).parent/'frontend'/'cc-ui.js'),False), StaticPathConfig('/tcc-assets-v10016/cc-lit-runtime.js',str(Path(__file__).parent/'frontend'/'cc-lit-runtime.js'),False), StaticPathConfig('/tcc-assets-v10016/cc-lit-advanced.js',str(Path(__file__).parent/'frontend'/'cc-lit-advanced.js'),False)])
-        websocket_api.async_register_command(hass,configuration); websocket_api.async_register_command(hass,configuration_history); websocket_api.async_register_command(hass,discovery_settings); websocket_api.async_register_command(hass,diagnostics); websocket_api.async_register_command(hass,inventory); websocket_api.async_register_command(hass,scan); websocket_api.async_register_command(hass,backup); websocket_api.async_register_command(hass,ota); hass.data[DOMAIN+'_registered']=True
+        await hass.http.async_register_static_paths([StaticPathConfig('/tcc-assets-v10016/panel.js',str(Path(__file__).parent/'frontend'/'panel.js'),False), StaticPathConfig('/tcc-assets-v10016/cc-support.js',str(Path(__file__).parent/'frontend'/'cc-support.js'),False), StaticPathConfig('/tcc-assets-v10016/cc-ui.js',str(Path(__file__).parent/'frontend'/'cc-ui.js'),False), StaticPathConfig('/tcc-assets-v10016/cc-lit-runtime.js',str(Path(__file__).parent/'frontend'/'cc-lit-runtime.js'),False), StaticPathConfig('/tcc-assets-v10016/cc-lit-advanced.js',str(Path(__file__).parent/'frontend'/'cc-lit-advanced.js'),False)])
+        websocket_api.async_register_command(hass,anomalies); websocket_api.async_register_command(hass,configuration); websocket_api.async_register_command(hass,configuration_history); websocket_api.async_register_command(hass,discovery_settings); websocket_api.async_register_command(hass,diagnostics); websocket_api.async_register_command(hass,inventory); websocket_api.async_register_command(hass,scan); websocket_api.async_register_command(hass,backup); websocket_api.async_register_command(hass,ota); hass.data[DOMAIN+'_registered']=True
     await panel_custom.async_register_panel(hass, frontend_url_path=DOMAIN, webcomponent_name='tcc-panel-v10016', sidebar_title='Tasmota Control Center', sidebar_icon='mdi:chip', module_url='/tcc-assets-v10016/panel.js', require_admin=True)
+    entry.async_on_unload(async_track_time_interval(hass,obj.anomalies.tick,timedelta(minutes=5)))
     entry.async_on_unload(async_track_time_interval(hass,obj.tick_discovery,timedelta(seconds=30)))
     entry.async_on_unload(async_track_time_interval(hass,obj.diagnostics.sample,timedelta(minutes=5)))
     entry.async_on_unload(async_track_time_interval(hass,obj.backups.tick,timedelta(minutes=1)))
@@ -182,6 +218,7 @@ async def async_unload_entry(hass,entry):
             _LOGGER.warning('Unload blocked while backup or firmware operation is active')
             return False
         obj.closing=True
+        await obj.anomalies.close()
         obj.monitor.stop()
         async with obj.lock:
             pass
