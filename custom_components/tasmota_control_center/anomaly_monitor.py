@@ -49,9 +49,14 @@ class AnomalyMonitor:
             try:
                 observed=await self.collector()
                 if observed is None:
+                    self.pending.clear()
+                    self.error=True
                     return
                 now=time.time()
                 changed=[]
+                dirty=False
+                for code in set(self.pending)-set(observed):
+                    self.pending.pop(code,None)
                 # None means source unavailable, not a recovery.
                 for code,count in observed.items():
                     if count is None:
@@ -61,6 +66,9 @@ class AnomalyMonitor:
                     previous=code in self.active
                     if present==previous:
                         self.pending.pop(code,None)
+                        if present and self.active[code]!=count:
+                            self.active[code]=count
+                            dirty=True
                         continue
                     streak=self.pending.get(code,0)+1
                     self.pending[code]=streak
@@ -74,14 +82,15 @@ class AnomalyMonitor:
                     changed.append({"time":now,"code":code,"state":"opened" if present else "resolved","count":count})
                 self.last_check=now
                 self.error=False
-                if changed:
+                if changed or dirty:
                     self.records=(self.records+changed)[-200:]
                     await self.save()
-                    if self.notify:
-                        for row in changed:
+                    for row in changed:
+                        self.hass.bus.async_fire(self.domain+"_anomaly",dict(row))
+                        if self.notify:
                             await self.hass.services.async_call("persistent_notification","create",{"notification_id":self.domain+"_"+row["code"],"title":self.domain.replace("_"," ").title(),"message":row["code"]+": "+row["state"]+" ("+str(row["count"])+")"},blocking=True)
-                            self.hass.bus.async_fire(self.domain+"_anomaly",dict(row))
             except Exception:
+                self.pending.clear()
                 self.error=True
 
     async def close(self):
