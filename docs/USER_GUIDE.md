@@ -33,3 +33,12 @@ Esportare i dati necessari e fare un backup HA. Rimuovere la voce dell'integrazi
 ## Sicurezza e problemi / Security and troubleshooting
 
 Consultare [compatibilità](COMPATIBILITY.md) e [sicurezza](../SECURITY.md). In caso di errore di scrittura non confermato, rileggere il parametro prima di riprovare. Non inviare backup, credenziali o identificativi reali in issue pubbliche. / Check compatibility and security. After an unconfirmed write, read the current value before retrying. Never publish backups, credentials or real identifiers.
+
+
+## Monitoraggio e assistenza / Monitoring and support
+
+Aprire Diagnostica → Monitoraggio anomalie. Abilitare il monitoraggio e, facoltativamente, le notifiche locali. Il backend controlla ogni cinque minuti e conferma le transizioni dopo due rilevazioni consecutive. Il registro conserva 200 eventi. Le automazioni HA possono ascoltare l'evento `tasmota_control_center_anomaly`, con campi `code`, `state`, `count`, `time`. Il report JSON aggregato non include nomi, indirizzi, credenziali o testi originali degli errori. Nessun caricamento esterno automatico.
+
+Open Diagnostics → Anomaly monitoring. Enable monitoring and optionally local notifications. Checks run in the backend every five minutes; transitions require two consecutive observations. The journal retains 200 events. HA automations can subscribe to the event above. The aggregate support JSON excludes identifiers, credentials and raw error text. No automatic external upload.
+
+[Dashboard gallery](screenshots/). Screenshots use synthetic data, not a physical-device acceptance test.
