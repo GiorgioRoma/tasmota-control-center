@@ -1,7 +1,7 @@
 name: Publish HACS pre-release
 on:
   push:
-    branches: [fix/rc16-backup-layout]
+    branches: [release/1.0.0-preparation]
     paths:
       - 'custom_components/tasmota_control_center/manifest.json'
       - '.github/workflows/publish-prerelease.yml'
@@ -53,7 +53,7 @@ jobs:
         with:
           category: integration
   publish:
-    if: github.ref_name == 'fix/rc16-backup-layout'
+    if: github.ref_name == 'release/1.0.0-preparation'
     needs: validate
     runs-on: ubuntu-latest
     permissions:
@@ -71,7 +71,7 @@ jobs:
           set -euo pipefail
           version=$(jq -er '.version' custom_components/tasmota_control_center/manifest.json)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]
-          [[ "$version" == "1.0.0-rc.16" ]]
+          [[ "$version" == "1.0.0-rc.17" ]]
           tag="v$version"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release already exists; no changes made."
