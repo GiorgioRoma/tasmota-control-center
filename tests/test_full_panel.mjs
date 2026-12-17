@@ -13,6 +13,8 @@ const server=createServer((req,res)=>{try{
  }catch(e){res.statusCode=404;res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true});
+const translationErrors=[];
+const captureSections=new Set(["overview","devices","backups","diagnostics"]);
 try{
  for(const [w,h] of [[390,844],[1440,1000]])for(const dark of [false,true]){
  const page=await browser.newPage({viewport:{width:w,height:h},deviceScaleFactor:1,locale:'en-GB'});
@@ -37,7 +39,7 @@ try{
  else{panel._zhaDevices=zdevices;panel._areas={first:'First floor',second:'Second floor'};panel._scanState=scan;}
  panel._anomalies=anomalies;panel.requestUpdate();await panel.updateComplete;
  },{tag,dark,n:'tasmota'});
- for(const section of ['overview','devices','backups','diagnostics']){
+ for(const section of ["overview","devices","configuration","backups","configuration-history","mqtt","wifi","activity","diagnostics","settings"]){
  await page.evaluate(async ({tag,section})=>{const panel=document.querySelector(tag);panel.section=section;panel.requestUpdate();await panel.updateComplete;},{tag,section});
  await page.waitForTimeout(150);
  const result=await page.evaluate(tag=>{const p=document.querySelector(tag),s=p.shadowRoot;return {heading:s.querySelector('h1')?.textContent,section:s.querySelector('main')?.dataset.section,overflow:document.documentElement.scrollWidth>innerWidth+2,body:s.querySelector('main')?.innerText||''};},tag);
@@ -45,9 +47,14 @@ try{
  if(section==='diagnostics')assert.ok(result.body.includes('Anomaly monitoring'),'maintenance panel missing');
  // Inspect visible text, including nested open shadow roots. Do not alter rendered content.
  const visibleText=await page.evaluate(()=>{const out=[];function visit(el){if(el.nodeType===3){if(el.parentElement&&el.textContent.trim())out.push(el.textContent.trim());return;}if(el.nodeType!==1&&el.nodeType!==11)return;if(el.nodeType===1){const style=getComputedStyle(el);if(el.hidden||style.display==='none'||style.visibility==='hidden'||['SCRIPT','STYLE','TEMPLATE'].includes(el.tagName))return;}if(el.shadowRoot)visit(el.shadowRoot);for(const child of el.childNodes)visit(child);}visit(document.body);return out.join(' ');});
- assert.doesNotMatch(visibleText,/\b(?:Dispositivi|Dispositivo|Panoramica|Impostazioni|Diagnostica|Configurazioni|Configurazione|Storico|Aggiorna|Aggiornamento|Protetti|Protetto|Protezione|Segnale debole|Segnale non rilevato|Gestione dispositivi|Tutti gli stati|Esporta|Sezione|Anomalie rilevate|Stato delle sorgenti|Nessun|Nessuna|Scansione|Batterie basse|Batteria bassa|In corso|In coda|Da verificare|Completato|Fallito|Annullato|Ultimo backup|Piano [12]|Rete elettrica)\b/i,section+' contains untranslated labels: '+visibleText);
- await page.screenshot({path:resolve(output,section+'-'+w+(dark?'-dark':'-light')+'.png'),fullPage:true});
+ try{assert.doesNotMatch(visibleText,/\b(?:Dispositivi|Dispositivo|Panoramica|Impostazioni|Diagnostica|Configurazioni|Configurazione|Storico|Aggiorna|Aggiornamento|Protetti|Protetto|Protezione|Segnale debole|Segnale non rilevato|Gestione dispositivi|Tutti gli stati|Esporta|Sezione|Anomalie rilevate|Stato delle sorgenti|Nessun|Nessuna|Scansione|Batterie basse|Batteria bassa|In corso|In coda|Da verificare|Completato|Fallito|Annullato|Ultimo backup|Piano [12]|Rete elettrica)\b/i,section+' contains untranslated labels: '+visibleText);}catch(e){translationErrors.push(section+' '+w+' '+(dark?'dark':'light')+': '+e.message);continue;}
+ if(w===1440&&!dark) console.log('English UI '+section+': '+visibleText);
+ if(captureSections.has(section)) await page.screenshot({path:resolve(output,section+'-'+w+(dark?'-dark':'-light')+'.png'),fullPage:true});
  }
+ await page.evaluate(async tag=>{const panel=document.querySelector(tag);panel.section='overview';panel.hass={...panel.hass,language:'it'};panel.requestUpdate();await panel.updateComplete;},tag);
+ assert.match(await page.evaluate(tag=>document.querySelector(tag).shadowRoot.querySelector('main').innerText,tag),/Panoramica|Dispositivi/,'Italian locale was not preserved');
  assert.deepEqual(errors,[]);await page.close();
  }
+ assert.deepEqual(translationErrors,[],'English localization failures');
+ console.log('PASS all dashboard sections in English; Italian locale preserved; 16 screenshots');
 }finally{await browser.close();server.close();}
