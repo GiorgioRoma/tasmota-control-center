@@ -727,6 +727,7 @@ const messages = {
   "relè": "relay",
   "disattivo": "disabled",
   "Modalità ingresso": "Input mode",
+  "0,1 s": "0.1 s",
   "Modalità": "Mode",
   "Topic sottoscritti": "Subscribed topics",
   "sottoscritti": "subscribed",
@@ -790,7 +791,7 @@ function localizeObject(obj) {
   return out;
 }
 function localize(value) {
-  if (typeof value === 'string') return Object.hasOwn(messages,value) ? messages[value] : /[·:!?…()]|\b(?:dispositivi|dispositivo|scansione|configurazione|backup|ore|giorni|campioni|nodi|collegamenti|debole|salvato)\b/i.test(value) ? translate(value) : value;
+  if (typeof value === 'string') return Object.hasOwn(messages,value) ? messages[value] : /^(?:Modalità ingresso|Timer relè)\b/u.test(value) ? translate(value) : /[·:!?…()]|\b(?:dispositivi|dispositivo|scansione|configurazione|backup|ore|giorni|campioni|nodi|collegamenti|debole|salvato)\b/i.test(value) ? translate(value) : value;
   if (Array.isArray(value)) return value.map(localize);
   if (!value || typeof value !== 'object') return value;
   if (value._$litType$ && value.strings && Array.isArray(value.values)) {
