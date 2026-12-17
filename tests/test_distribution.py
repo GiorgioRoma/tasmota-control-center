@@ -22,3 +22,10 @@ class DistributionTests(unittest.TestCase):
             self.assertEqual(shape(base),shape(json.loads((DOMAIN/'translations'/f'{lang}.json').read_text())))
     def test_admin_panel(self):
         self.assertIn('require_admin=True',(DOMAIN/'__init__.py').read_text())
+
+    def test_all_relative_frontend_imports_are_registered(self):
+        init = (DOMAIN/'__init__.py').read_text()
+        for source in (DOMAIN/'frontend').glob('*.js'):
+            for name in re.findall(r"['\"]\\./([\\w.-]+\\.js)['\"]", source.read_text()):
+                self.assertTrue((DOMAIN/'frontend'/name).is_file(), name)
+                self.assertIn(name, init, f'Unregistered asset: {name}')

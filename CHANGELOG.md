@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-rc.18
+
+- English and Italian dashboard localization, including inventory, device configuration, shared controls, history and diagnostics.
+- Register the localization module with Home Assistant's versioned frontend assets; bump panel and asset cache identity.
+- Refresh the 16-image English documentation gallery using real Chromium rendering with demo data.
+- Extend release validation to cover all dashboard sections, Italian fallback and frontend asset registration.
+- Pre-release for hardware acceptance; not the stable 1.0.0 release.
+
 ## 1.0.0-rc.17
 
 - Final candidate for hardware acceptance; not a stable release.
