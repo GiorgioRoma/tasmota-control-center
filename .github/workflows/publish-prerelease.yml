@@ -1,7 +1,7 @@
-name: Publish HACS pre-release
+name: Publish HACS stable release
 on:
   push:
-    branches: [release/1.0.0-preparation]
+    branches: [main]
     paths:
       - 'custom_components/tasmota_control_center/manifest.json'
       - '.github/workflows/publish-prerelease.yml'
@@ -60,7 +60,7 @@ jobs:
         with:
           category: integration
   publish:
-    if: github.ref_name == 'release/1.0.0-preparation'
+    if: github.ref_name == 'main'
     needs: validate
     runs-on: ubuntu-latest
     permissions:
@@ -78,10 +78,11 @@ jobs:
           set -euo pipefail
           version=$(jq -er '.version' custom_components/tasmota_control_center/manifest.json)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]
-          [[ "$version" == "1.0.0-rc.18" ]]
+          [[ "$version" == "1.0.0" ]]
           tag="v$version"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release already exists; no changes made."
             exit 0
           fi
-          gh release create "$tag" --target "$GITHUB_SHA" --title "Tasmota Control Center $version" --prerelease --generate-notes
+          printf '%s\n' 'First stable release, based on the validated RC18. See README and CHANGELOG for features, dependencies and English screenshots. Physical-device acceptance and Safari testing remain unverified; test restore and OTA only on noncritical devices.' > /tmp/release-notes.md
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Tasmota Control Center $version" --latest --notes-file /tmp/release-notes.md

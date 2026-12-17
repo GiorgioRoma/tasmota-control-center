@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0 — 2026-12-17
+
+- First stable release, based on the validated RC18.
+- Local discovery, inventory, MQTT monitoring, configuration management, verified backups, firmware checks and diagnostics.
+- Italian/English dashboard and 16 English documentation screenshots (candidate captures with synthetic data).
+- Stable publication authorized by the maintainer; physical-device acceptance and Safari testing remain unverified. Test restore and OTA on noncritical devices only.
+
 ## 1.0.0-rc.18
 
 - English and Italian dashboard localization, including inventory, device configuration, shared controls, history and diagnostics.

@@ -2,7 +2,7 @@
 
 ![Tasmota Control Center](https://raw.githubusercontent.com/GiorgioRoma/tasmota-control-center/main/custom_components/tasmota_control_center/brand/icon.png)
 
-Home Assistant custom integration · **1.0.0-rc.18 final release candidate** · Shared UI 4.11.0 · MIT
+Home Assistant custom integration · **1.0.0 stable release** · Shared UI 4.11.0 · MIT
 
 Discover and monitor Tasmota devices over local HTTP and optional MQTT; manage verified configuration backups and review firmware updates.
 
@@ -28,7 +28,7 @@ Discover and monitor Tasmota devices over local HTTP and optional MQTT; manage v
 
 1. Back up Home Assistant / Esegui un backup di Home Assistant.
 2. HACS → Custom repositories / Repository personalizzati → `https://github.com/GiorgioRoma/tasmota-control-center` → Integration / Integrazione.
-3. Enable pre-releases and download the latest tagged version / Abilita le pre-release e scarica la versione numerica.
+3. Download the latest stable version / Scarica l’ultima versione stabile.
 4. Restart Home Assistant / Riavvia Home Assistant.
 5. Settings → Devices & services → Add integration / Impostazioni → Dispositivi e servizi → Aggiungi integrazione.
 
@@ -49,7 +49,7 @@ No separate official Tasmota integration is required for basic HTTP discovery. H
 
 ## Compatibility / Compatibilità
 
-Minimum declared Core version: 2026.10.4. This is a pre-release, not a guarantee of compatibility with all later versions. The panel requires administrator access.
+Minimum declared Core version: 2026.10.4. This stable release is not a guarantee of compatibility with all later versions. Physical-device acceptance has not been independently certified. The panel requires administrator access.
 
 HTTP discovery requires a reachable private IPv4 network (maximum 1024 addresses). MQTT is optional. Restore uses decode-config 16.0.0.0 and requires compatible hardware and firmware. Test restore and OTA only on a noncritical device.
 
@@ -82,6 +82,6 @@ Installazione indipendente: [Zigbee Control Center](https://github.com/GiorgioRo
 - [Security / Sicurezza](SECURITY.md)
 - [Changelog](CHANGELOG.md)
 
-Home Assistant local brand assets are bundled. HACS update icons may still use the central brands service. Developer-only controls are no longer exposed in the public panel. The configuration wizard has Italian and English translations; some dashboard and protocol messages remain Italian.
+Home Assistant local brand assets are bundled. HACS update icons may still use the central brands service. Developer-only controls are no longer exposed in the public panel. The configuration wizard and dashboard support Italian and English; some device or protocol messages may remain in their original language.
 
 Report bugs via [Issues](https://github.com/GiorgioRoma/tasmota-control-center/issues). Use the aggregate support JSON from Diagnostics. Never attach raw configuration backups, IP/MAC addresses, credentials or private logs to public issues.

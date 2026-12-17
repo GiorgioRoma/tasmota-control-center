@@ -1,6 +1,6 @@
 # 1.0.0 release acceptance
 
-The stable tag must not be created before all release blockers are resolved.
+Release 1.0.0: the maintainer authorized stable publication on 2026-12-17. Automated validation remains mandatory. Physical-device acceptance is outstanding and is not certified; the unchecked items below remain open.
 
 ## Automated checks
 - [ ] Python and JavaScript syntax; unit and regression tests; full panel rendering, light/dark, desktop/mobile.
