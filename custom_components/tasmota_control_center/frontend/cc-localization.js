@@ -594,7 +594,7 @@ const messages = {
   "Anomalia": "Issue",
   "Contatto datato": "Stale contact",
   "Parziali": "Partial",
-  "Attiva": "Enable",
+  "Attiva": "Enabled",
   "Disattivata": "Disabled",
   "Integrazione": "Integration",
   "Acquisizione": "Collection",
@@ -704,7 +704,57 @@ const messages = {
   "Disabilitata": "Disabled",
   "Attivata": "Enabled",
   "Completata": "Completed",
-  "Interrotta": "Interrupted"
+  "Interrotta": "Interrupted",
+  "RSSI debole": "Weak RSSI",
+  "LQI debole": "Weak LQI",
+  "debole": "weak",
+  "nodi": "nodes",
+  "collegamenti": "links",
+  "campioni": "samples",
+  "Archivio persistente del Control Center": "Persistent Control Center storage",
+  "Salvato": "Saved",
+  "Telemetria (s)": "Telemetry (s)",
+  "Telemetria": "Telemetry",
+  "Riconnessione MQTT (s)": "MQTT reconnect (s)",
+  "Riconnessione MQTT": "MQTT reconnect",
+  "Pausa (ms)": "Sleep (ms)",
+  "Pausa": "Pause",
+  "Salvataggio (s)": "Save interval (s)",
+  "Salvataggio": "Save",
+  "Antirimbalzo switch (ms)": "Switch debounce (ms)",
+  "Antirimbalzo switch": "Switch debounce",
+  "Timer relè": "Relay timer",
+  "relè": "relay",
+  "disattivo": "disabled",
+  "Modalità ingresso": "Input mode",
+  "Modalità": "Mode",
+  "Topic sottoscritti": "Subscribed topics",
+  "sottoscritti": "subscribed",
+  "Devices senza BSSID": "Devices without BSSID",
+  "senza BSSID": "without BSSID",
+  "Firmware in errore": "Firmware errors",
+  "MQTT continuo": "Continuous MQTT",
+  "Ultima scansione completa": "Last full scan",
+  "Last scan completa": "Last full scan",
+  "completa": "full",
+  "IP interrogati": "IP addresses queried",
+  "Rilevati": "Detected",
+  "Disattiva": "Disable",
+  "EndDevice": "End device",
+  "In ascolto": "Listening",
+  "Operazioni recenti": "Recent operations",
+  "Archivio persistente": "Persistent storage",
+  "Ultimo evento": "Last event",
+  "Ultimo accesso": "Last access",
+  "Rilevamento": "Detection",
+  "Nessun campione": "No samples",
+  "Ultima attività": "Last activity",
+  "Tempo trascorso": "Elapsed time",
+  "Impostazioni avanzate": "Advanced settings",
+  "Parametri": "Parameters",
+  "Dispositivi protetti": "Protected devices",
+  "Dispositivi senza BSSID": "Devices without BSSID",
+  "Proteggi": "Protect"
 };
 const escapeRx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const pattern = new RegExp('(^|[^\\p{L}\\p{N}_-])(' + Object.keys(messages).sort((a,b)=>b.length-a.length).map(escapeRx).join('|') + ')(?=$|[^\\p{L}\\p{N}_-])','gu');
@@ -740,7 +790,7 @@ function localizeObject(obj) {
   return out;
 }
 function localize(value) {
-  if (typeof value === 'string') return Object.hasOwn(messages,value) ? messages[value] : /[·:!?…]|\b(?:dispositivi|dispositivo|scansione|configurazione|backup)\b/i.test(value) ? translate(value) : value;
+  if (typeof value === 'string') return Object.hasOwn(messages,value) ? messages[value] : /[·:!?…()]|\b(?:dispositivi|dispositivo|scansione|configurazione|backup|ore|giorni|campioni|nodi|collegamenti|debole|salvato)\b/i.test(value) ? translate(value) : value;
   if (Array.isArray(value)) return value.map(localize);
   if (!value || typeof value !== 'object') return value;
   if (value._$litType$ && value.strings && Array.isArray(value.values)) {
